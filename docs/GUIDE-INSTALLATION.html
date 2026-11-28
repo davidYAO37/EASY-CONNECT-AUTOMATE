@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>EASY-MEDICAL CONNECT — Guide d'installation</title>
+<style>
+  body { font-family: 'Segoe UI', Arial, sans-serif; max-width: 820px; margin: 40px auto; padding: 0 24px; color: #1a1a2e; line-height: 1.55; font-size: 13.5px; }
+  h1 { color: #0d47a1; border-bottom: 3px solid #0d47a1; padding-bottom: 8px; font-size: 24px; }
+  h2 { color: #1565c0; margin-top: 32px; font-size: 17px; border-left: 4px solid #1565c0; padding-left: 10px; }
+  h3 { color: #333; font-size: 14.5px; margin-bottom: 4px; }
+  code, pre { background: #f4f6f8; border-radius: 4px; font-family: Consolas, monospace; }
+  code { padding: 1px 5px; }
+  pre { padding: 12px; font-size: 12.5px; overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 12.5px; }
+  th { background: #0d47a1; color: white; padding: 7px 9px; text-align: left; }
+  td { border: 1px solid #cfd8dc; padding: 6px 9px; }
+  tr:nth-child(even) { background: #f5f7fa; }
+  .info { background: #e3f2fd; border-left: 4px solid #1976d2; padding: 10px 14px; margin: 12px 0; }
+  .warn { background: #fff8e1; border-left: 4px solid #ff8f00; padding: 10px 14px; margin: 12px 0; }
+  .crit { background: #ffebee; border-left: 4px solid #c62828; padding: 10px 14px; margin: 12px 0; }
+  .step { background: #0d47a1; color: white; border-radius: 50%; display: inline-block; width: 22px; height: 22px; text-align: center; line-height: 22px; font-weight: bold; margin-right: 8px; font-size: 12px; }
+  .footer { margin-top: 40px; padding-top: 12px; border-top: 1px solid #ccc; color: #777; font-size: 11.5px; }
+</style>
+</head>
+<body>
+
+<h1>EASY-MEDICAL CONNECT<br><small>Guide d'installation et de configuration</small></h1>
+<p><b>Version :</b> 0.1.0 — Passerelle entre les automates de laboratoire et Easy Medical (mode PULL vers l'application Next.js)</p>
+
+<h2><span class="step">1</span>Principe de fonctionnement</h2>
+<pre>
+Automate (ASTM/HL7/propriétaire)
+        │  série RS-232 ou TCP/IP
+        ▼
+CONNECT (PC labo, service Windows, port 9100)
+        │  endpoints JSON /nfs /vs /hormones /biochimie
+        ▼
+Easy Medical (Next.js) — import via "Liens automates"
+        ▼
+Biologiste : saisie pré-remplie → validation
+</pre>
+<div class="info"><b>Deux modes</b> :<br>
+• <b>PULL</b> (EM local, par défaut) : Easy Medical interroge CONNECT via les Liens automates — le lis_server .NET n'est <b>pas nécessaire</b>.<br>
+• <b>PUSH HTTPS</b> (EM cloud — Vercel…) : CONNECT pousse les résultats vers <code>POST /api/automates/connect</code> de l'app EM (clé API par tenant). Aucune règle pare-feu entrante 9100 n'est alors nécessaire, juste un accès Internet sortant.</div>
+
+<h2><span class="step">2</span>Prérequis</h2>
+<table>
+<tr><th>Composant</th><th>Requis</th></tr>
+<tr><td>PC CONNECT (poste labo)</td><td>Windows 10/11, même réseau que les automates et le serveur EM, IP fixe recommandée, droits admin (service + pare-feu)</td></tr>
+<tr><td>Easy Medical</td><td>Application Next.js accessible depuis le PC labo, compte avec permission <code>parametrage_actes_biologie</code></td></tr>
+<tr><td>Paramétrage EM</td><td><code>ParametreNfs</code>, <code>ParamBiochimie</code>, <code>ActeClinique</code> ("NUMERATION FORMULE SANGUINE (NFS)", "VITESSE DE SEDIMENTATION"), <code>FamilleActe</code> "HORMONES"</td></tr>
+<tr><td>Automates</td><td>Câbles série (RS-232/USB-série) ou accès réseau Ethernet, accès au menu de configuration LIS</td></tr>
+</table>
+<div class="warn"><b>⚠️ EM dans le cloud ?</b> Vercel ne peut pas joindre une IP privée — utilisez le <b>mode PUSH HTTPS</b> (§6 bis) : CONNECT appelle l'API EM en sortant, aucun tunnel requis.</div>
+
+<h2><span class="step">3</span>Installation</h2>
+<h3>3.1 — Installateur tout-en-un (recommandé)</h3>
+<p>Lancer <code>EasyConnect_Setup_v2.0.0.exe</code> en administrateur. Il installe l'application dans <code>Program Files\EasyMedicalConnect</code>, crée le <b>service Windows</b> <code>EasyMedicalConnect</code> (démarrage auto, redémarrage sur crash), dépose la base préconfigurée dans <code>ProgramData\EasyMedicalConnect\data</code>, ouvre le pare-feu (option) et vérifie <code>/health</code> en fin d'installation.</p>
+<h3>3.2 — Installation manuelle (alternative)</h3>
+<pre>Copier release/ sur le poste → Lancer CONNECT.bat (test console)
+Service : clic droit installer-service.bat → Exécuter en administrateur
+Vérification : http://localhost:9100/health → {"status":"ok"}</pre>
+<p>Le moteur tourne en compte SYSTEM, sans fenêtre : la réception ne dépend plus de l'interface.</p>
+
+<h2><span class="step">4</span>Pare-feu</h2>
+<p>Ouvrir les règles <b>entrantes TCP</b> sur le réseau local :</p>
+<table>
+<tr><th>Port</th><th>Usage</th></tr>
+<tr><td><b>9100</b></td><td>Endpoints JSON (pull EM) + dashboard</td></tr>
+<tr><td><b>9101–9108</b></td><td>Ports d'écoute des automates TCP (un par automate)</td></tr>
+</table>
+<p>Pare-feu Windows → Règles de trafic entrant → Nouvelle règle → Port → TCP.</p>
+
+<h2><span class="step">5</span>Automates préconfigurés</h2>
+<p>La base embarquée contient déjà la flotte déclarée (ajustable dans l'onglet <b>Automates</b>) :</p>
+<table>
+<tr><th>Port/COM</th><th>Automate</th><th>Protocole</th><th>Famille</th><th>Note</th></tr>
+<tr><td>9101</td><td>Simulateur biochimie</td><td>ASTM</td><td>biochimie</td><td>Tests uniquement — désactiver en prod</td></tr>
+<tr><td>9102</td><td>HumaCount 5D</td><td>HL7</td><td>nfs</td><td>TCP serveur</td></tr>
+<tr><td>9103</td><td>Chorus Trio</td><td>capture</td><td>hormones</td><td>vérifier câblage série → COMx</td></tr>
+<tr><td>9104</td><td>iChroma II</td><td>HL7</td><td>hormones</td><td>TCP serveur</td></tr>
+<tr><td>9105</td><td>HumaSRate 24 PT</td><td>capture</td><td>vs</td><td>vérifier câblage</td></tr>
+<tr><td>9106</td><td>Genrui FA50</td><td>capture</td><td>biochimie</td><td>vérifier câblage</td></tr>
+<tr><td>9107</td><td>VITEK 2 Compact</td><td>ASTM</td><td>biochimie</td><td>bactériologie — famille à valider</td></tr>
+<tr><td>9108</td><td>VIDAS 3</td><td>ASTM</td><td>hormones</td><td>vérifier port (série/TCP)</td></tr>
+<tr><td>COM3</td><td>Mindray BS-240</td><td>ASTM</td><td>biochimie</td><td>ou passer en TCP</td></tr>
+</table>
+<div class="info"><b>États des automates</b> : <code>en écoute</code> (orange) = le port CONNECT attend l'automate ; <code>connecté</code> (vert) = l'automate est réellement attaché ; <code>déconnecté</code> = canal fermé. Redémarrer le moteur après chaque modification d'automate.</div>
+
+<h2><span class="step">6</span>Paramètres généraux (onglet Paramètres)</h2>
+<table>
+<tr><th>Clé</th><th>Défaut</th><th>Rôle</th></tr>
+<tr><td><code>port_json</code></td><td>9100</td><td>Port endpoints + dashboard (démarrage)</td></tr>
+<tr><td><code>push_actif</code></td><td>0</td><td>0 = pull (EM local) · 1 = push (cloud)</td></tr>
+<tr><td><code>push_mode</code></td><td>tcp</td><td><b>https</b> = cloud · tcp = lis_server (déprécié)</td></tr>
+<tr><td><code>em_url</code></td><td>—</td><td>URL de base EM, ex. <code>https://app.vercel.app</code></td></tr>
+<tr><td><code>entreprise_id</code></td><td>—</td><td>ObjectId du tenant EM (cloud)</td></tr>
+<tr><td><code>em_cle</code></td><td>—</td><td>Clé API <code>cleConnect</code> du tenant EM (cloud)</td></tr>
+<tr><td><code>push_intervalle_s</code></td><td>15</td><td>Période d'envoi des batchs (s)</td></tr>
+</table>
+
+<h3>6 bis — Mode cloud (push HTTPS)</h3>
+<p>Pour un Easy Medical hébergé (Vercel) :</p>
+<ul>
+<li>Côté EM : générer <code>cleConnect</code> sur l'entreprise (admin) ; l'endpoint <code>POST /api/automates/connect</code> reçoit les batchs (auth <code>x-connect-key</code>, upsert idempotent — pas de doublon en cas de retry)</li>
+<li>Côté CONNECT → Paramètres : push = ON, mode = HTTPS, <code>em_url</code>, <code>entreprise_id</code>, <code>em_cle</code></li>
+<li>Les résultats <code>en_attente</code> partent par lots toutes les 15 s → <code>servi</code> à réception ; après 10 échecs → <code>erreur</code> (relançables via ↺)</li>
+<li>Prérequis réseau : uniquement un accès HTTPS sortant vers l'URL EM — les règles entrantes 9100/9101+ ne servent que pour le pull/local et les automates</li>
+</ul>
+<div class="info"><b>Astuce</b> : après tout changement nécessitant un redémarrage (port JSON…), utilisez le bouton <b>Redémarrer le moteur</b> de l'onglet Paramètres — le service reprend seul et la page se recharge automatiquement.</div>
+
+<h2><span class="step">7</span>Côté automates : activer l'envoi LIS</h2>
+<p>Dans le menu <b>LIS / Host / Communication</b> de chaque automate :</p>
+<ul>
+<li>Pointer l'envoi vers <b>IP du PC CONNECT + son port</b> (9101–9108)</li>
+<li>Protocole : ASTM ou HL7 selon la machine</li>
+<li>Automates série : câble RS-232 → COMx, paramètres 9600/8/N/1 par défaut</li>
+<li>Automates propriétaires (Chorus, HumaSRate, Genrui) : mode <b>capture</b> actif — les trames brutes apparaissent dans l'onglet Journal pour écrire le décodeur</li>
+</ul>
+
+<h3>7 bis — Comprendre la fiche « Modifier automate »</h3>
+<p>Le formulaire n'est pas la fiche d'identité de la machine : c'est <b>le contrat de communication</b>. Chaque champ a une origine différente :</p>
+<table>
+<tr><th>Champ</th><th>Origine de la valeur</th></tr>
+<tr><td>Nom</td><td>Libre — votre étiquette (« Mindray salle 1 »)</td></tr>
+<tr><td>Constructeur / Modèle</td><td>Marque et modèle réels — <b>détermine le connecteur utilisé</b></td></tr>
+<tr><td>Protocole</td><td>Ce que la machine <b>parle réellement</b> : ASTM E1381/E1394, HL7 v2, ou propriétaire (mode capture → trames brutes au Journal pour écrire le décodeur). Voir manuel LIS de l'automate</td></tr>
+<tr><td>Famille EM</td><td><b>Votre décision</b> — vers quelle table EM partent ses résultats</td></tr>
+<tr><td>serial → COM + baud</td><td>Port COM du PC où le câble est branché + vitesse du menu LIS de la machine (9600/8/N/1 typique)</td></tr>
+<tr><td>tcp → serveur / port</td><td>CONNECT écoute ; dans le menu LIS de l'automate : IP du PC CONNECT + <b>ce port</b></td></tr>
+<tr><td>tcp → client</td><td>Rare : l'automate écoute, CONNECT se connecte à son host:port</td></tr>
+<tr><td>fichier</td><td>L'automate exporte des fichiers résultats → CONNECT surveille le dossier</td></tr>
+</table>
+<div class="info"><b>Le miroir</b> : ce que vous déclarez ici doit correspondre à la config LIS de la machine. Ex. HumaCount 5D : menu <code>LIS Settings → Host = IP du PC, Port = 9102</code> ↔ fiche <code>tcp / serveur / port 9102</code>. Point de contrôle : état <code>en écoute → connecté</code> dès que l'automate envoie.</div>
+
+<h2><span class="step">8</span>La clé de jointure — point critique</h2>
+<div class="crit"><b>Un résultat n'est rattaché à un examen que si l'idEchantillon = CodePrestation EM.</b><br>
+Procédure labo : étiquette code-barres <b>CodePrestation</b> sur le tube → scanner à l'automate.</div>
+
+<h2><span class="step">9</span>Mappings (préchargés)</h2>
+<p>La table <b>mappings</b> contient déjà les correspondances réelles EM (vérifiées contre les exports WinDev) :</p>
+<table>
+<tr><th>Famille</th><th>Principe</th><th>Exemples</th></tr>
+<tr><td>NFS</td><td>code automate → <code>ParametreNfs.PARAMETRE</code></td><td><code>WBC→WBC</code>, <code>NEU→NEU#</code>, <code>MONO→MON#</code></td></tr>
+<tr><td>Biochimie</td><td>code automate → <code>ParamBiochimie.CodeB</code></td><td><code>GLU→Glu-H</code>, <code>CHOL→TC</code>, <code>CREA→CREA-J</code>, <code>GGT→y-GT</code></td></tr>
+<tr><td>Hormones</td><td>code → <code>article</code> EM</td><td><code>TSH, PSA, F-PSA, FSH, LH, AFP, TESTO, HBA1C, PRL→PLR, HCG→??-HCG</code></td></tr>
+<tr><td>VS</td><td>code → <code>parametres</code> EM</td><td><code>ESR→Vs(18°)</code>, <code>KATZ→KATZ</code></td></tr>
+</table>
+<p>Ajustable par automate dans l'onglet <b>Mappings</b>. Un code sans mapping passe tel quel.</p>
+
+<h2><span class="step">10</span>Configuration Easy Medical</h2>
+<p><b>Mode pull (EM local)</b> — Easy Medical → <b>Liens automates</b> (un seul enregistrement) :</p>
+<pre>
+nLienNFS      = http://&lt;ip-pc-connect&gt;:9100/nfs/data.json
+LienHormone   = http://&lt;ip-pc-connect&gt;:9100/hormones/data.json
+LienVS        = http://&lt;ip-pc-connect&gt;:9100/vs/data.json
+LienBiochimie = http://&lt;ip-pc-connect&gt;:9100/biochimie/data.json
+</pre>
+<p>Tester : page d'import → <b>Actualiser</b> → "Import terminé". Un timeout = problème réseau/pare-feu ou mauvaise IP.</p>
+<p><b>Mode cloud</b> — aucun lien à configurer : les résultats arrivent via le push HTTPS dans les tables Traitement du tenant (<code>entreprise_id</code> + <code>cleConnect</code>).</p>
+
+<h2><span class="step">11</span>Test bout-en-bout</h2>
+<pre>1. Depuis le PC labo : node scripts\simulateur-astm.js 127.0.0.1 9101 ECH-001
+2. Onglet Résultats : 3 lignes biochimie (Glu-H, TC, CREA-J)
+3. Dans EM : créer un examen CodePrestation = ECH-001 → importer → saisie pré-remplie</pre>
+
+<h2>Exploitation quotidienne (dashboard)</h2>
+<table>
+<tr><th>Onglet</th><th>Fonctions</th></tr>
+<tr><td>Résultats</td><td>Filtres (famille, état, n° échantillon) · <b>Actions</b> : Détail (20 champs), ↺ remise en attente (après correction d'un mapping), ✕ suppression, <b>Purger</b> en masse · pagination 50/page</td></tr>
+<tr><td>Journal</td><td>Filtres (niveau, source, recherche plein texte) · Détail (trame brute complète) · ✕ · Purger · pagination</td></tr>
+<tr><td>Automates</td><td>CRUD, bouton Test (vérifie le canal), Mappings par automate</td></tr>
+<tr><td>Tableau de bord</td><td>Compteurs par famille (en attente / servis / erreurs) + état temps réel des automates</td></tr>
+</table>
+<div class="info">Le badge <b>Sync</b> devient <code>servi</code> dès qu'Easy Medical a récupéré la ligne — les résultats restent servis aux imports suivants (EM réimporte tout).</div>
+
+<h2>Dépannage rapide</h2>
+<table>
+<tr><th>Symptôme</th><th>Vérifier</th></tr>
+<tr><td>Automate "deconnecte"</td><td>Service démarré ? port libre ? redémarrage après modification ?</td></tr>
+<tr><td>Aucune trame au journal</td><td>L'automate envoie-t-il ? IP/port côté automate ? pare-feu ?</td></tr>
+<tr><td>Trames mais 0 résultat</td><td>Mauvais protocole (astm/hl7/propriétaire) → lire la trame brute</td></tr>
+<tr><td>Résultat sans examen EM</td><td><code>idEchantillon</code> ≠ <code>CodePrestation</code> → procédure code-barres</td></tr>
+<tr><td>Import EM timeout</td><td>EM joint-il :9100 ? URL LienAutomate ? pare-feu ?</td></tr>
+<tr><td>Push HTTPS en échec</td><td><code>em_url</code> joignable ? <code>entreprise_id</code> + <code>em_cle</code> corrects ? 401 = mauvaise clé</td></tr>
+<tr><td>Paramètre ignoré</td><td>Code absent de ParametreNfs/ParamBiochimie EM → vérifier le mapping</td></tr>
+</table>
+
+<div class="footer">EASY-MEDICAL CONNECT v2.0.0 — Généré le 24/11/2026<br>
+Docs du projet : README.md · docs/ARCHITECTURE.md · docs/CONNECTEURS.md · docs/MISE-EN-SERVICE.md</div>
+
+</body>
+</html>

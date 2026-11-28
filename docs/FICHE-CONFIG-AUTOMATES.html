@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Fiche configuration automates — EASY-MEDICAL CONNECT</title>
+<style>
+  body { font-family: 'Segoe UI', Arial, sans-serif; font-size: 12px; color: #222; margin: 28px; line-height: 1.4; }
+  h1 { font-size: 20px; color: #123a6d; border-bottom: 3px solid #123a6d; padding-bottom: 6px; }
+  h2 { font-size: 14px; color: #123a6d; margin: 20px 0 6px; }
+  table { border-collapse: collapse; width: 100%; margin: 6px 0 12px; }
+  th { background: #123a6d; color: #fff; padding: 5px 8px; text-align: left; font-size: 11px; }
+  td { border: 1px solid #ccc; padding: 5px 8px; vertical-align: top; }
+  tr:nth-child(even) td { background: #f4f7fb; }
+  code { background: #eef2f7; padding: 1px 4px; border-radius: 3px; font-family: Consolas, monospace; }
+  .ok { background: #e7f6e7; border-left: 4px solid #28a745; padding: 8px 10px; margin: 8px 0; }
+  .warn { background: #fdf3e3; border-left: 4px solid #e0a800; padding: 8px 10px; margin: 8px 0; }
+  .crit { background: #fdeaea; border-left: 4px solid #c0392b; padding: 8px 10px; margin: 8px 0; }
+  .auto { border: 1px solid #123a6d; border-radius: 6px; padding: 10px 14px; margin: 14px 0; page-break-inside: avoid; }
+  .auto h3 { margin: 0 0 6px; color: #123a6d; font-size: 15px; }
+  .footer { margin-top: 24px; font-size: 10px; color: #888; border-top: 1px solid #ccc; padding-top: 8px; }
+  pre { background:#f4f7fb; border:1px solid #ddd; padding:8px; border-radius:4px; font-size:11px; }
+</style>
+</head>
+<body>
+
+<h1>Fiche de configuration — Automates ↔ EASY-MEDICAL CONNECT</h1>
+<p>Serveur CONNECT : <code>&lt;IP serveur&gt;</code> — dashboard <code>http://&lt;IP serveur&gt;:9100/ui/</code><br>
+Règle d'or : <b>dans le menu LIS de l'automate, on renseigne toujours l'IP du serveur CONNECT + le port attribué</b>. Jamais l'IP de l'automate lui-même.</p>
+
+<div class="warn"><b>Prérequis réseau</b> : l'automate et le serveur doivent être dans le <b>même sous-réseau</b> (ex. 10.0.0.x ↔ 10.0.0.14) ou le serveur doit avoir une <b>IP secondaire</b> dans le sous-réseau de l'automate. Pare-feu serveur : entrant TCP 9100–9108 ouvert.</div>
+
+<h2>Vue d'ensemble — ports attribués</h2>
+<table>
+<tr><th>Port</th><th>Automate</th><th>Protocole</th><th>Famille EM</th><th>Statut décodeur</th></tr>
+<tr><td>9102</td><td>HumaCount 5D</td><td>HL7</td><td>nfs</td><td>✅ décode</td></tr>
+<tr><td>9103</td><td>Chorus Trio</td><td>propriétaire</td><td>hormones</td><td>📋 capture brute</td></tr>
+<tr><td>9104</td><td>iChroma II</td><td>HL7</td><td>hormones</td><td>✅ décode</td></tr>
+<tr><td>9105</td><td>HumaSRate 24 PT</td><td>HL7 (MLLP)</td><td>vs</td><td>✅ décode</td></tr>
+<tr><td>9106</td><td>Genrui FA50</td><td>propriétaire</td><td>biochimie</td><td>📋 capture brute</td></tr>
+<tr><td>9107</td><td>VITEK 2 Compact</td><td>ASTM</td><td>biochimie</td><td>✅ décode</td></tr>
+<tr><td>9108</td><td>VIDAS 3</td><td>ASTM</td><td>hormones</td><td>✅ décode</td></tr>
+<tr><td>COM3</td><td>Mindray BS-240</td><td>ASTM (série)</td><td>biochimie</td><td>✅ décode</td></tr>
+</table>
+
+<div class="auto">
+<h3>1. HumaCount 5D — port 9102 (NFS)</h3>
+<table>
+<tr><th>Réglage automate</th><th>Valeur</th></tr>
+<tr><td>LIS → Protocole</td><td>HL7</td></tr>
+<tr><td>LIS → Host/Destination IP</td><td><code>&lt;IP serveur&gt;</code></td></tr>
+<tr><td>LIS → Port</td><td><code>9102</code></td></tr>
+</table>
+<p><b>Fiche CONNECT</b> : constructeur <code>human</code> · modèle <code>HumaCount 5D</code> · protocole <code>hl7</code> · famille <code>nfs</code> · tcp / serveur / port <code>9102</code></p>
+</div>
+
+<div class="auto">
+<h3>2. Boditech iChroma II — port 9104 (Hormones)</h3>
+<table>
+<tr><th>Menu iChroma</th><th>Valeur</th></tr>
+<tr><td>Connexion PC → Protocol</td><td><b>HL7</b></td></tr>
+<tr><td>Connexion PC → Interface</td><td><b>NETWORK</b> (pas RS-232C pour du TCP)</td></tr>
+<tr><td>Paramétrage IP</td><td>Manuelle : IP dans le plan du serveur (ex. <code>10.0.0.50</code>), masque + passerelle identiques au serveur — ou DHCP si le serveur a une IP secondaire <code>192.168.1.x</code></td></tr>
+<tr><td>LIS Server Setting → Méthode</td><td><b>TCP/IP</b> (pas Http)</td></tr>
+<tr><td>LIS Server Setting → IP / Port</td><td><code>&lt;IP serveur&gt; : 9104</code></td></tr>
+</table>
+<p><b>Fiche CONNECT</b> : constructeur <code>boditech</code> · modèle <code>iChroma II</code> · protocole <code>hl7</code> · famille <code>hormones</code> · tcp / serveur / port <code>9104</code></p>
+<div class="warn">Si le mode manuel refuse de s'enregistrer : garder DHCP et ajouter au serveur une IP secondaire <code>192.168.1.x</code> (TCP/IPv4 → Avancé) → LIS vers cette IP.</div>
+</div>
+
+<div class="auto">
+<h3>3. HumaSRate 24 PT — port 9105 (VS)</h3>
+<table>
+<tr><th>Réglage automate</th><th>Valeur</th></tr>
+<tr><td>LIS → Protocole</td><td>HL7 / TCP-IP</td></tr>
+<tr><td>LIS → Host IP</td><td><code>&lt;IP serveur&gt;</code></td></tr>
+<tr><td>LIS → Port</td><td><code>9105</code></td></tr>
+</table>
+<p><b>Fiche CONNECT</b> : constructeur <code>human</code> · modèle <code>HumaSRate 24 PT</code> · protocole <code>hl7</code> · famille <code>vs</code> · tcp / serveur / port <code>9105</code></p>
+<div class="ok">Décodeur actif : ESR → <code>Vs(18°)</code> (1ère h), KATZ → <code>KATZ</code> (2ème h), 2HESR brut. Vérifier l'horloge de la machine.</div>
+</div>
+
+<div class="auto">
+<h3>4. VITEK 2 Compact — port 9107 (Biochimie/Bactério)</h3>
+<table>
+<tr><th>Réglage automate</th><th>Valeur</th></tr>
+<tr><td>LIS → Protocole</td><td>ASTM</td></tr>
+<tr><td>LIS → Destination</td><td><code>&lt;IP serveur&gt; : 9107</code></td></tr>
+</table>
+<p><b>Fiche CONNECT</b> : constructeur <code>biomerieux</code> · modèle <code>VITEK 2 Compact</code> · protocole <code>astm</code> · famille <code>biochimie</code> · tcp / serveur / port <code>9107</code></p>
+</div>
+
+<div class="auto">
+<h3>5. VIDAS 3 — port 9108 (Hormones)</h3>
+<table>
+<tr><th>Réglage automate</th><th>Valeur</th></tr>
+<tr><td>LIS → Protocole</td><td>ASTM</td></tr>
+<tr><td>LIS → Destination</td><td><code>&lt;IP serveur&gt; : 9108</code> — ou câble série → transport <code>serial</code> COMx</td></tr>
+</table>
+<p><b>Fiche CONNECT</b> : constructeur <code>biomerieux</code> · modèle <code>VIDAS 3</code> · protocole <code>astm</code> · famille <code>hormones</code> · tcp / serveur / port <code>9108</code></p>
+</div>
+
+<div class="auto">
+<h3>6. Mindray BS-240 — COM3 (Biochimie, série)</h3>
+<table>
+<tr><th>Réglage automate</th><th>Valeur</th></tr>
+<tr><td>LIS → Protocole</td><td>ASTM</td></tr>
+<tr><td>Câble</td><td>RS-232 → COM3 du serveur (ou passer en TCP si le modèle le permet)</td></tr>
+<tr><td>Paramètres série</td><td>9600 / 8 / N / 1 (défaut)</td></tr>
+</table>
+<p><b>Fiche CONNECT</b> : constructeur <code>mindray</code> · modèle <code>BS-240</code> · protocole <code>astm</code> · famille <code>biochimie</code> · serial / <code>COM3</code> / 9600</p>
+</div>
+
+<div class="auto">
+<h3>7. Chorus Trio — port 9103 · Genrui FA50 — port 9106 (capture)</h3>
+<table>
+<tr><th>Réglage automate</th><th>Valeur</th></tr>
+<tr><td>Connexion</td><td>Série RS-232 (COMx) ou TCP selon câblage réel</td></tr>
+<tr><td>LIS → Destination</td><td><code>&lt;IP serveur&gt; : 9103 / 9106</code></td></tr>
+</table>
+<p><b>Fiches CONNECT</b> : <code>diesse:Chorus Trio</code> (hormones) et <code>genrui:FA50</code> (biochimie) — protocole <code>proprietaire</code>, mode <b>capture</b> : les trames brutes sont journalisées ; le décodeur sera écrit à partir de la doc LIS.</p>
+</div>
+
+<h2>Côté CONNECT — fiche « Modifier automate »</h2>
+<table>
+<tr><th>Champ</th><th>Valeur</th></tr>
+<tr><td>ID / Nom</td><td>Libre (ex. <code>hc5d-01</code>, « HumaCount 5D »)</td></tr>
+<tr><td>Constructeur + Modèle</td><td><b>Choisissez le modèle exact</b> — il détermine le décodeur</td></tr>
+<tr><td>Protocole</td><td>Ce que parle réellement la machine (astm / hl7 / proprietaire)</td></tr>
+<tr><td>Famille EM</td><td>Table EM alimentée (nfs / biochimie / hormones / vs)</td></tr>
+<tr><td>Transport tcp → serveur</td><td>CONNECT écoute <code>port</code> — l'automate pousse vers ce port</td></tr>
+<tr><td>Transport serial</td><td>COM + baud (9600 par défaut)</td></tr>
+<tr><td>Actif</td><td>Coché. Après modification → bouton <b>Redémarrer le moteur</b></td></tr>
+</table>
+
+<h2>Test & diagnostic</h2>
+<pre>1. Envoyer un échantillon/test depuis l'automate
+2. Dashboard → l'automate passe : en écoute → connecté → en écoute
+3. Journal → trames reçues · Résultats → lignes décodées
+4. Rien ne passe « en écoute » → réseau (IP/port/pare-feu/sous-réseau)
+   Trames mais 0 résultat → mauvais protocole déclaré</pre>
+
+<div class="crit"><b>Clé de jointure</b> : le n° d'échantillon envoyé = <code>CodePrestation</code> EM — étiquette code-barres scannée à l'automate.</div>
+
+<div class="footer">EASY-MEDICAL CONNECT v2 — Fiche automates — 26/11/2026</div>
+</body>
+</html>

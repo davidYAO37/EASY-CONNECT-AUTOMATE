@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EASY-MEDICAL CONNECT</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%230e7490'/><path d='M6 12h3l2-5 2 10 2-5h3' stroke='white' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<style>
+  :root{
+    --primaire:#0e7490; --primaire-fonce:#155e75; --accent:#06b6d4;
+    --fond:#f1f5f9; --carte:#ffffff; --bord:#e2e8f0; --texte:#1e293b; --texte-doux:#64748b;
+    --vert:#16a34a; --vert-clair:#dcfce7; --rouge:#dc2626; --rouge-clair:#fee2e2;
+    --orange:#d97706; --orange-clair:#fef3c7; --gris-clair:#e2e8f0;
+    --sidebar:#0f172a; --sidebar-hover:#1e293b;
+    --ombre:0 1px 3px rgba(15,23,42,.08),0 4px 12px rgba(15,23,42,.05);
+    --rayon:12px;
+  }
+  *{box-sizing:border-box;font-family:'Segoe UI',system-ui,Arial,sans-serif}
+  body{margin:0;background:var(--fond);color:var(--texte);display:flex;min-height:100vh}
+
+  /* ---- Barre latérale ---- */
+  aside{width:230px;background:var(--sidebar);color:#cbd5e1;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;flex-shrink:0}
+  .logo{padding:22px 20px;color:#fff}
+  .logo b{font-size:16px;letter-spacing:.5px;display:block}
+  .logo small{font-size:11px;color:#7dd3fc;font-weight:400}
+  nav{display:flex;flex-direction:column;padding:8px 12px;gap:2px;flex:1}
+  nav button{display:flex;align-items:center;gap:10px;border:none;background:none;color:#cbd5e1;
+    padding:11px 14px;font-size:14px;cursor:pointer;border-radius:8px;text-align:left;transition:background .15s}
+  nav button:hover{background:var(--sidebar-hover);color:#fff}
+  nav button.actif{background:linear-gradient(90deg,var(--primaire),var(--accent));color:#fff;font-weight:600}
+  nav svg{width:17px;height:17px;flex-shrink:0}
+  .nav-badge{margin-left:auto;background:var(--rouge);color:#fff;font-size:10px;font-weight:700;
+    min-width:18px;height:18px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;padding:0 5px}
+  .pied-side{padding:16px 20px;font-size:11px;color:#475569;border-top:1px solid #1e293b}
+
+  /* ---- Contenu ---- */
+  .contenu{flex:1;display:flex;flex-direction:column;min-width:0}
+  .barre-haut{background:#fff;border-bottom:1px solid var(--bord);padding:14px 28px;display:flex;
+    justify-content:space-between;align-items:center;position:sticky;top:0;z-index:10}
+  .barre-haut h1{margin:0;font-size:18px;font-weight:700}
+  .barre-haut .etat-live{display:flex;gap:10px;align-items:center;font-size:12px;color:var(--texte-doux)}
+  .point{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+  main{padding:24px 28px;max-width:1200px;width:100%}
+
+  /* ---- Cartes ---- */
+  .cartes{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-bottom:22px}
+  .carte{background:var(--carte);border:1px solid var(--bord);border-radius:var(--rayon);padding:18px 20px;box-shadow:var(--ombre)}
+  .carte h4{margin:0 0 10px;font-size:11px;color:var(--texte-doux);text-transform:uppercase;letter-spacing:.6px;font-weight:600}
+  .carte .val{font-size:30px;font-weight:700;color:var(--primaire-fonce);line-height:1}
+  .carte small{color:var(--texte-doux);font-size:12px}
+  .carte.kpi .val{font-size:32px}
+  .section-titre{font-size:15px;font-weight:700;margin:22px 0 12px;color:var(--texte)}
+
+  /* ---- Tableaux ---- */
+  .bloc{background:#fff;border:1px solid var(--bord);border-radius:var(--rayon);box-shadow:var(--ombre);overflow-x:auto;margin-bottom:20px}
+  .bloc .bloc-tete{padding:14px 18px;border-bottom:1px solid var(--bord);font-weight:700;font-size:14px;display:flex;justify-content:space-between;align-items:center}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:10px 14px;text-align:left;border-bottom:1px solid var(--bord)}
+  th{background:#f8fafc;color:var(--texte-doux);font-size:11px;text-transform:uppercase;letter-spacing:.5px;font-weight:600}
+  tr:last-child td{border-bottom:none}
+  tbody tr:hover td,tr:hover td{background:#f8fafc}
+
+  /* ---- Badges & boutons ---- */
+  .badge{padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;display:inline-block}
+  .b-vert{background:var(--vert-clair);color:var(--vert)} .b-rouge{background:var(--rouge-clair);color:var(--rouge)}
+  .b-orange{background:var(--orange-clair);color:var(--orange)} .b-gris{background:var(--gris-clair);color:#475569}
+  button.act{background:var(--primaire);color:#fff;border:none;border-radius:8px;padding:7px 14px;
+    font-size:13px;cursor:pointer;font-weight:600;transition:background .15s}
+  button.act:hover{background:var(--primaire-fonce)}
+  button.act.sec{background:#e2e8f0;color:#334155} button.act.sec:hover{background:#cbd5e1}
+  button.act.dgr{background:var(--rouge)} button.act.dgr:hover{background:#b91c1c}
+  button.act:disabled{opacity:.5;cursor:default}
+  td .act{margin:2px 2px 2px 0;padding:5px 10px;font-size:12px}
+
+  /* ---- Formulaires / modale ---- */
+  form label{display:block;font-size:12px;font-weight:600;margin:10px 0 4px;color:var(--texte-doux)}
+  form input,form select{width:100%;padding:8px 10px;border:1px solid var(--bord);border-radius:8px;font-size:13px;background:#fff}
+  form input:focus,form select:focus{outline:2px solid var(--accent);border-color:var(--accent)}
+  .modal{position:fixed;inset:0;background:rgba(15,23,42,.5);display:flex;align-items:center;justify-content:center;z-index:50;backdrop-filter:blur(2px)}
+  .modal>div{background:#fff;border-radius:14px;padding:24px 26px;width:480px;max-height:88vh;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+  .modal h3{margin-top:0}
+  .ligne{display:flex;gap:12px}.ligne>*{flex:1}
+
+  /* ---- Filtres / divers ---- */
+  .filtre{display:flex;gap:12px;margin-bottom:14px;align-items:end;background:#fff;padding:14px 16px;
+    border:1px solid var(--bord);border-radius:var(--rayon);box-shadow:var(--ombre);flex-wrap:wrap}
+  .filtre label{font-size:11px;font-weight:600;display:block;color:var(--texte-doux);text-transform:uppercase;letter-spacing:.4px;margin-bottom:3px}
+  .filtre input,.filtre select{padding:7px 10px;border:1px solid var(--bord);border-radius:8px;font-size:13px}
+  .toast{position:fixed;bottom:20px;right:20px;padding:13px 20px;border-radius:10px;color:#fff;background:var(--vert);box-shadow:var(--ombre);z-index:60;font-size:14px}
+  .toast.err{background:var(--rouge)}
+  .vide{text-align:center;color:var(--texte-doux);padding:40px;font-size:14px}
+  .vide svg{width:44px;height:44px;stroke:#cbd5e1;margin-bottom:10px}
+  code{background:#f1f5f9;padding:2px 6px;border-radius:5px;font-size:12px}
+  pre{background:#f8fafc;border:1px solid var(--bord);border-radius:8px;padding:10px;white-space:pre-wrap;word-break:break-all;max-height:300px;overflow:auto;font-size:12px}
+
+  /* ---- Paramètres ---- */
+  .grid-param{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:18px;align-items:start}
+  .carte .sec{display:flex;align-items:center;gap:10px;margin:0 0 4px;padding-bottom:10px;border-bottom:1px solid var(--bord)}
+  .carte .sec .ico{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--primaire),var(--accent));
+    display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .carte .sec .ico svg{width:18px;height:18px;stroke:#fff}
+  .carte .sec h4{margin:0;font-size:14px;text-transform:none;letter-spacing:0;color:var(--texte)}
+  .carte .sec small{color:var(--texte-doux);font-size:11px}
+  .champ{margin-top:12px}
+  .champ label{display:block;font-size:11px;font-weight:600;color:var(--texte-doux);text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px}
+  .champ input,.champ select{width:100%;padding:9px 11px;border:1px solid var(--bord);border-radius:8px;font-size:13px;background:#fff;transition:box-shadow .15s}
+  .champ input:focus,.champ select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(6,182,212,.15)}
+  .champ .aide{font-size:11px;color:var(--texte-doux);margin-top:3px}
+  .ligne-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .switch{display:flex;align-items:center;gap:10px;margin-top:14px;cursor:pointer;font-size:13px;font-weight:600}
+  .switch input{display:none}
+  .switch .curseur{width:42px;height:24px;border-radius:14px;background:#cbd5e1;position:relative;transition:background .2s;flex-shrink:0}
+  .switch .curseur::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+  .switch input:checked+.curseur{background:var(--primaire)}
+  .switch input:checked+.curseur::after{left:21px}
+  .pied-param{display:flex;gap:10px;margin-top:18px;padding-top:14px;border-top:1px solid var(--bord)}
+
+  /* ---- Graphique d'activité ---- */
+  .graph{display:flex;align-items:flex-end;gap:6px;height:140px;padding:8px 4px 0}
+  .graph .col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+  .graph .barre{width:100%;max-width:34px;border-radius:5px 5px 0 0;background:linear-gradient(180deg,var(--accent),var(--primaire));position:relative;transition:height .3s}
+  .graph .barre .err{position:absolute;bottom:0;left:0;right:0;background:var(--rouge);border-radius:5px 5px 0 0}
+  .graph .barre:hover::after{content:attr(data-info);position:absolute;bottom:105%;left:50%;transform:translateX(-50%);
+    background:#0f172a;color:#fff;font-size:11px;padding:4px 8px;border-radius:6px;white-space:nowrap;z-index:5}
+  .graph .jour{font-size:10px;color:var(--texte-doux);white-space:nowrap}
+  .legende{display:flex;gap:16px;font-size:12px;color:var(--texte-doux);padding:0 4px}
+  .legende i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+
+  /* ---- Barres de progression famille ---- */
+  .fam-ligne{display:flex;align-items:center;gap:12px;padding:9px 0}
+  .fam-ligne .nom{width:100px;font-weight:600;font-size:13px;text-transform:capitalize}
+  .fam-ligne .piste{flex:1;height:10px;background:var(--gris-clair);border-radius:6px;overflow:hidden;display:flex}
+  .fam-ligne .seg{height:100%}
+  .fam-ligne .n{font-size:12px;color:var(--texte-doux);min-width:110px;text-align:right}
+</style>
+</head>
+<body>
+<aside>
+  <div class="logo"><b>EASY-MEDICAL<br>CONNECT</b><small>Passerelle automates de laboratoire</small></div>
+  <nav id="nav"></nav>
+  <div class="pied-side">CONNECT v0.1 — moteur local
+    <button id="btn-logout" onclick="deconnecter()" style="display:none;margin-top:8px;background:none;border:1px solid #475569;color:#cbd5e1;border-radius:6px;padding:5px 10px;font-size:12px;cursor:pointer;width:100%">⏻ Se déconnecter</button>
+  </div>
+</aside>
+<div class="contenu">
+  <div class="barre-haut">
+    <h1 id="titre-page"></h1>
+    <div class="etat-live" id="etat-live"></div>
+  </div>
+  <main id="vue"></main>
+</div>
+<div id="modal"></div>
+<div id="toast"></div>
+<script>
+const API='/ui/api';
+const $=s=>document.querySelector(s);
+const ICO={
+  dash:'<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>',
+  stats:'<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 20h18M7 16v-6m5 6V8m5 8V4"/></svg>',
+  automates:'<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9zM4 10h-2m2 5h-2m22-5h-2m2 5h-2M10 4V2m5 2V2m-5 20v-2m5 2v-2"/></svg>',
+  resultats:'<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 3h6l1 3h3a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h3l1-3z"/><path d="M9 12h6m-6 4h4"/></svg>',
+  journal:'<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 9h8m-8 4h8m-8 4h5"/></svg>',
+  param:'<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 17l6-6-6-6m8 12h8"/></svg>',
+  sys:'<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>'
+};
+const ONGLETS={dash:'Tableau de bord',stats:'Statistiques',automates:'Automates',resultats:'Résultats',journal:'Journal',param:'Paramètres',sys:'Configuration'};
+let onglet=localStorage.getItem('onglet')||'dash';
+let ALERTES={automates:0,resultats:0};
+
+function nav(){
+  $('#nav').innerHTML=Object.entries(ONGLETS).map(([k,l])=>{
+    const n=ALERTES[k]||0;
+    return `<button class="${k===onglet?'actif':''}" onclick="go('${k}')">${ICO[k]||''}${l}${n?`<span class="nav-badge">${n}</span>`:''}</button>`;
+  }).join('');
+  $('#titre-page').textContent=ONGLETS[onglet];
+}
+function go(k){onglet=k;localStorage.setItem('onglet',k);nav();VUES[k]();}
+function toast(m,err){const t=$('#toast');t.innerHTML=`<div class="toast${err?' err':''}">${m}</div>`;setTimeout(()=>t.innerHTML='',3500);}
+async function get(p){const r=await fetch(API+p);if(r.status===401){afficherLogin();throw new Error('Non authentifié');}if(!r.ok)throw new Error((await r.json()).message||r.statusText);return r.json();}
+async function send(p,m,b){const r=await fetch(API+p,{method:m,headers:{'Content-Type':'application/json'},body:b?JSON.stringify(b):undefined});if(r.status===401){afficherLogin();throw new Error('Non authentifié');}const j=await r.json();if(!r.ok)throw new Error(j.message||r.statusText);return j;}
+
+// ---------- Connexion ----------
+let LOGIN_ACTIF=false;
+function afficherLogin(){
+  if(LOGIN_ACTIF)return;
+  LOGIN_ACTIF=true;
+  $('#modal').innerHTML=`<div class="modal"><div style="width:360px;text-align:center">
+    <div style="display:flex;justify-content:center;margin-bottom:8px"><svg width="40" height="40" fill="none" stroke="var(--primaire)" stroke-width="1.8" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1.5"/></svg></div>
+    <h3 style="margin:0 0 4px">EASY-MEDICAL CONNECT</h3>
+    <p style="font-size:13px;color:var(--texte-doux);margin-top:0">Interface protégée — saisissez le mot de passe</p>
+    <form onsubmit="connecter(event)">
+      <input type="password" id="mdp" placeholder="Mot de passe" autofocus
+        style="width:100%;padding:10px 12px;border:1px solid var(--bord);border-radius:8px;font-size:14px;text-align:center">
+      <div id="mdp-err" style="color:var(--rouge);font-size:12px;height:18px;margin-top:6px"></div>
+      <button class="act" style="width:100%;padding:10px">Se connecter</button>
+    </form></div></div>`;
+}
+async function connecter(ev){
+  ev.preventDefault();
+  try{
+    await send('/auth/login','POST',{mot_de_passe:$('#mdp').value});
+    LOGIN_ACTIF=false;$('#modal').innerHTML='';nav();VUES[onglet]();etatLive();
+  }catch(e){$('#mdp-err').textContent='Mot de passe incorrect';$('#mdp').select();}
+}
+async function deconnecter(){
+  try{await send('/auth/logout','POST');}catch(e){}
+  location.reload();
+}
+async function verifierAuth(){
+  try{
+    const e=await (await fetch(API+'/auth/etat')).json();
+    if(e.requis&&!e.connecte){afficherLogin();return false;}
+    $('#btn-logout').style.display=e.requis?'':'none';
+    return true;
+  }catch(e){return true;}
+}
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const badgeEtat=e=>({connecte:'b-vert',en_ecoute:'b-orange',connexion:'b-orange',erreur:'b-rouge',deconnecte:'b-gris'}[e]||'b-gris');
+const badgeSync=e=>({servi:'b-vert',en_attente:'b-orange',erreur:'b-rouge'}[e]||'b-gris');
+const lblEtat=e=>({en_ecoute:'en écoute',deconnecte:'déconnecté',connecte:'connecté',connexion:'connexion…',erreur:'erreur'})[e]||e;
+const ptEtat=e=>({connecte:'var(--vert)',en_ecoute:'var(--orange)',connexion:'var(--orange)',erreur:'var(--rouge)'}[e]||'#94a3b8');
+const fmtDate=d=>d?new Date(d).toLocaleString('fr-FR'):'—';
+
+// État global en haut à droite
+async function etatLive(){
+  try{
+    const s=await get('/status');
+    const c=s.automates.filter(a=>a.etat==='connecte'||a.etat==='en_ecoute').length;
+    ALERTES.automates=s.automates.filter(a=>a.etat==='erreur').length;
+    ALERTES.resultats=(s.compteurs||[]).reduce((t,f)=>t+(f.erreur||0),0);
+    nav();
+    $('#etat-live').innerHTML=`<span><span class="point" style="background:${c?'var(--vert)':'#94a3b8'}"></span>${c}/${s.automates.length} automate(s) en ligne</span>`;
+  }catch(e){$('#etat-live').innerHTML='<span><span class="point" style="background:var(--rouge)"></span>Moteur injoignable</span>';}
+}
+setInterval(()=>{etatLive();if(onglet==='dash'&&!$('#modal').innerHTML)vueDash();},15000);
+
+// ---------- Tableau de bord ----------
+async function vueDash(){
+  const [s,st]=await Promise.all([get('/status'),get('/stats')]);
+  const T=st.totaux||{};
+  const enLigne=s.automates.filter(a=>a.etat==='connecte'||a.etat==='en_ecoute').length;
+  $('#vue').innerHTML=`
+    <div class="cartes">
+      <div class="carte kpi"><h4>Résultats reçus</h4><div class="val">${T.total??0}</div>
+        <small>${st.activite?.res_24h??0} sur 24 h · ${st.activite?.res_7j??0} sur 7 j</small></div>
+      <div class="carte kpi"><h4>Servis à Easy Medical</h4><div class="val" style="color:var(--vert)">${T.servi??0}</div>
+        <small>résultats transmis au logiciel</small></div>
+      <div class="carte kpi"><h4>En attente</h4><div class="val" style="color:var(--orange)">${T.en_attente??0}</div>
+        <small>dans la file de synchronisation</small></div>
+      <div class="carte kpi"><h4>Erreurs</h4><div class="val" style="color:${T.erreur?'var(--rouge)':'var(--texte-doux)'}">${T.erreur??0}</div>
+        <small>${st.activite?.err_24h??0} erreur(s) journal / 24 h</small></div>
+      <div class="carte kpi"><h4>Automates en ligne</h4><div class="val">${enLigne}/${s.automates.length}</div>
+        <small>dernière réception : ${fmtDate(st.activite?.derniere_reception)}</small></div>
+    </div>
+
+    <div class="bloc"><div class="bloc-tete">Automates
+      <button class="act sec" onclick="go('automates')">Gérer →</button></div>
+      ${!s.automates.length?'<div class="vide">Aucun automate configuré — onglet Automates.</div>':
+      `<table><thead><tr><th>Nom</th><th>Modèle</th><th>Protocole</th><th>Transport</th><th>État</th><th>Actif</th></tr></thead><tbody>
+        ${s.automates.map(a=>`<tr><td><b>${esc(a.nom)}</b></td><td>${esc(a.constructeur)} ${esc(a.modele)}</td>
+          <td>${esc(a.protocole)}</td><td>${esc(a.transport)}</td>
+          <td><span class="badge ${badgeEtat(a.etat)}">${lblEtat(a.etat)}</span></td>
+          <td>${a.actif?'✔':'—'}</td></tr>`).join('')}</tbody></table>`}</div>`;
+}
+
+// ---------- Statistiques ----------
+let statsJours=7;
+async function vueStats(){
+  const st=await get('/stats?jours='+statsJours);
+  const T=st.totaux||{};
+  const maxJ=Math.max(1,...st.parJour.map(j=>j.total));
+  const serie=[];for(let i=13;i>=0;i--){const d=new Date(Date.now()-i*864e5).toISOString().slice(0,10);
+    serie.push(st.parJour.find(j=>j.jour===d)||{jour:d,total:0,servi:0,erreur:0});}
+  $('#vue').innerHTML=`
+    <div class="cartes">
+      <div class="carte kpi"><h4>Total résultats</h4><div class="val">${T.total??0}</div></div>
+      <div class="carte kpi"><h4>Dernières 24 h</h4><div class="val" style="color:var(--accent)">${st.activite?.res_24h??0}</div></div>
+      <div class="carte kpi"><h4>7 derniers jours</h4><div class="val" style="color:var(--accent)">${st.activite?.res_7j??0}</div></div>
+      <div class="carte kpi"><h4>Taux de service</h4><div class="val">${T.total?Math.round(T.servi/T.total*100):0}%</div>
+        <small>${T.servi??0} servis / ${T.total??0} reçus</small></div>
+      <div class="carte kpi"><h4>Erreurs</h4><div class="val" style="color:${T.erreur?'var(--rouge)':'var(--texte-doux)'}">${T.erreur??0}</div>
+        <small>${st.activite?.err_24h??0} erreur(s) journal / 24 h</small></div>
+    </div>
+
+    <div class="bloc"><div class="bloc-tete">Activité — 14 derniers jours
+      <span class="legende"><span><i style="background:var(--accent)"></i>Reçus</span><span><i style="background:var(--rouge)"></i>Erreurs</span></span></div>
+      <div style="padding:10px 18px 16px"><div class="graph">
+        ${serie.map(j=>`<div class="col"><div class="barre" style="height:${Math.round(j.total/maxJ*110)}px;${j.total?'':'background:var(--gris-clair)'}"
+          data-info="${j.jour} — ${j.total} reçu(s), ${j.servi} servi(s), ${j.erreur} erreur(s)">
+          ${j.erreur?`<div class="err" style="height:${Math.round(j.erreur/j.total*100)}%"></div>`:''}</div>
+          <span class="jour">${j.jour.slice(5).split('-').reverse().join('/')}</span></div>`).join('')||'<div class="vide">Aucune activité.</div>'}
+      </div></div></div>
+
+    <div class="bloc"><div class="bloc-tete">Répartition par famille d'analyses</div>
+      <div style="padding:8px 18px 16px">
+      ${!st.parFamille.length?'<div class="vide">Aucun résultat reçu pour le moment.</div>':''}
+      ${st.parFamille.map(f=>`<div class="fam-ligne"><span class="nom">${esc(f.famille.toUpperCase())}</span>
+        <div class="piste">
+          <div class="seg" style="width:${f.total?f.servi/f.total*100:0}%;background:var(--vert)"></div>
+          <div class="seg" style="width:${f.total?f.en_attente/f.total*100:0}%;background:var(--orange)"></div>
+          <div class="seg" style="width:${f.total?f.erreur/f.total*100:0}%;background:var(--rouge)"></div>
+        </div>
+        <span class="n">${f.total} · ${f.servi} servis · ${f.erreur} err.</span></div>`).join('')}
+      </div></div>
+
+    <div class="bloc"><div class="bloc-tete">Utilisation par automate</div>
+      ${!st.parAutomate.length?'<div class="vide">Aucun résultat reçu — les automates n\'ont pas encore transmis.</div>':
+      `<table><thead><tr><th>Automate</th><th>Famille</th><th>Total</th><th>Servis</th><th>En attente</th><th>Erreurs</th><th>Dernière analyse</th></tr></thead><tbody>
+      ${st.parAutomate.map(a=>`<tr><td><b>${esc(a.nom||a.automate_id)}</b><br><code>${esc(a.automate_id)}</code></td>
+        <td>${esc((a.famille||'').toUpperCase())}</td><td><b>${a.total}</b></td>
+        <td><span class="badge b-vert">${a.servi}</span></td>
+        <td><span class="badge b-orange">${a.en_attente}</span></td>
+        <td><span class="badge ${a.erreur?'b-rouge':'b-gris'}">${a.erreur}</span></td>
+        <td>${fmtDate(a.derniere_analyse)}</td></tr>`).join('')}</tbody></table>`}</div>
+
+    <div class="bloc"><div class="bloc-tete">Résultats par famille — période
+      <select onchange="statsJours=+this.value;vueStats()" style="padding:5px 10px;border:1px solid var(--bord);border-radius:8px;font-size:13px">
+        ${[[1,'Dernières 24 h'],[7,'7 derniers jours'],[30,'30 derniers jours'],[0,'Tout']].map(([v,l])=>`<option value="${v}" ${statsJours===v?'selected':''}>${l}</option>`).join('')}
+      </select></div>
+      ${!st.parFamillePeriode.length?'<div class="vide">Aucun résultat sur cette période.</div>':
+      `<table><thead><tr><th>Famille</th><th style="text-align:right">Reçus</th><th style="text-align:right">Servis</th><th style="text-align:right">En attente</th><th style="text-align:right">Erreurs</th><th style="text-align:right">% erreur</th><th style="text-align:right">Échantillons</th><th style="text-align:right">Patients</th></tr></thead><tbody>
+      ${st.parFamillePeriode.map(f=>{const taux=f.total?Math.round(f.erreur/f.total*1000)/10:0;
+        return `<tr><td><b>${esc(f.famille.toUpperCase())}</b></td>
+        <td style="text-align:right"><b>${f.total}</b></td>
+        <td style="text-align:right"><span class="badge b-vert">${f.servi}</span></td>
+        <td style="text-align:right"><span class="badge b-orange">${f.en_attente}</span></td>
+        <td style="text-align:right"><span class="badge ${f.erreur?'b-rouge':'b-gris'}">${f.erreur}</span></td>
+        <td style="text-align:right">${taux>10?`<span class="badge b-rouge">${taux}%</span>`:`${taux}%`}</td>
+        <td style="text-align:right">${f.echantillons}</td>
+        <td style="text-align:right">${f.patients}</td></tr>`;}).join('')}
+      <tr style="background:#f8fafc;font-weight:700"><td>Total</td>
+        <td style="text-align:right">${st.parFamillePeriode.reduce((s,f)=>s+f.total,0)}</td>
+        <td style="text-align:right">${st.parFamillePeriode.reduce((s,f)=>s+f.servi,0)}</td>
+        <td style="text-align:right">${st.parFamillePeriode.reduce((s,f)=>s+f.en_attente,0)}</td>
+        <td style="text-align:right">${st.parFamillePeriode.reduce((s,f)=>s+f.erreur,0)}</td><td></td>
+        <td style="text-align:right">${st.parFamillePeriode.reduce((s,f)=>s+f.echantillons,0)}</td>
+        <td style="text-align:right">${st.parFamillePeriode.reduce((s,f)=>s+f.patients,0)}</td></tr>
+      </tbody></table>`}</div>`;
+}
+
+// ---------- Automates ----------
+async function vueAutomates(){
+  const liste=await get('/automates');
+  $('#vue').innerHTML=`
+    <div style="margin-bottom:14px"><button class="act" onclick="modalAutomate()">+ Nouvel automate</button></div>
+    ${!liste.length?'<div class="bloc"><div class="vide">Aucun automate. Ajoutez-en un pour commencer.</div></div>':
+    `<div class="bloc"><table><thead><tr><th>Nom</th><th>Modèle</th><th>Protocole</th><th>Famille</th><th>Transport</th><th>Connexion</th><th>Actif</th><th></th></tr></thead><tbody>
+    ${liste.map(a=>`<tr><td><b>${esc(a.nom)}</b><br><code>${esc(a.id)}</code></td>
+      <td>${esc(a.constructeur)} ${esc(a.modele)}</td><td>${esc(a.protocole)}</td><td>${esc(a.famille||'-')}</td><td>${esc(a.transport)}</td>
+      <td><code style="display:block;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.transport_config)}</code></td><td>${a.actif?'✔':'—'}</td>
+      <td style="white-space:nowrap"><button class="act sec" title="Modifier l'automate" onclick='modalAutomate(${JSON.stringify(a)})'>✎</button>
+          <button class="act sec" title="Mappings codes automate → Easy Medical" onclick='modalMapping("${esc(a.id)}")'>⇄</button>
+          <button class="act" title="Tester la communication" onclick="testAutomate('${esc(a.id)}')">⚡</button>
+          <button class="act dgr" title="Supprimer" onclick="supprAutomate('${esc(a.id)}')">✕</button></td></tr>`).join('')}</tbody></table></div>`}`;
+}
+
+function modalAutomate(a){
+  const cfg=a?JSON.parse(a.transport_config||'{}'):{};
+  $('#modal').innerHTML=`<div class="modal"><div>
+    <h3>${a?'Modifier':'Nouvel'} automate</h3>
+    <form onsubmit="sauverAutomate(event,'${a?esc(a.id):''}')">
+      <div class="ligne"><div><label>ID unique</label><input name="id" required ${a?'readonly':''} value="${a?esc(a.id):''}" placeholder="nfs-01"></div>
+      <div><label>Nom</label><input name="nom" required value="${a?esc(a.nom):''}" placeholder="Mindray salle 1"></div></div>
+      <div class="ligne"><div><label>Constructeur</label>
+        <select name="constructeur">${['human','mindray','diesse','boditech','genrui','sysmex','snibe','spincell','biossays','autre'].map(c=>`<option ${a&&a.constructeur===c?'selected':''}>${c}</option>`).join('')}</select></div>
+      <div><label>Modèle</label><input name="modele" required value="${a?esc(a.modele):''}" placeholder="BS-240"></div></div>
+      <div class="ligne"><div><label>Protocole</label>
+        <select name="protocole">${['astm','hl7','proprietaire'].map(p=>`<option ${a&&a.protocole===p?'selected':''}>${p}</option>`).join('')}</select></div>
+      <div><label>Famille EM alimentée</label>
+        <select name="famille">${['nfs','biochimie','hormones','vs'].map(f=>`<option ${a&&a.famille===f?'selected':''}>${f}</option>`).join('')}</select></div>
+      <div><label>Transport</label>
+        <select name="transport" onchange="cfgTransport(this.value)">${['serial','tcp','fichier'].map(t=>`<option ${a&&a.transport===t?'selected':''}>${t}</option>`).join('')}</select></div></div>
+      <div id="cfgTransport"></div>
+      <label><input type="checkbox" name="actif" ${!a||a.actif?'checked':''} style="width:auto"> Automate actif</label>
+      <div style="margin-top:14px;text-align:right">
+        <button type="button" class="act sec" onclick="$('#modal').innerHTML=''">Annuler</button>
+        <button class="act">Enregistrer</button></div>
+    </form></div></div>`;
+  cfgTransport(a?a.transport:'serial',cfg);
+}
+function cfgTransport(t,cfg={}){
+  const f=$('#cfgTransport');if(!f)return;
+  if(t==='serial')f.innerHTML=`<div class="ligne"><div><label>Port COM</label><input name="port" value="${esc(cfg.port||'')}" placeholder="COM3"></div>
+    <div><label>Débit</label><input name="baudRate" type="number" value="${cfg.baudRate||9600}"></div></div>`;
+  else if(t==='tcp')f.innerHTML=`<div class="ligne"><div><label>Hôte</label><input name="host" value="${esc(cfg.host||'0.0.0.0')}"></div>
+    <div><label>Port TCP</label><input name="tcpPort" type="number" value="${cfg.tcpPort||cfg.port||''}"></div>
+    <div><label>Mode</label><select name="mode"><option value="serveur" ${cfg.mode!=='client'?'selected':''}>serveur (automate se connecte)</option><option value="client" ${cfg.mode==='client'?'selected':''}>client (on se connecte)</option></select></div></div>`;
+  else f.innerHTML=`<label>Dossier d'import de fichiers</label><input name="dossier" value="${esc(cfg.dossier||'')}" placeholder="C:\\LABO\\EXPORT">`;
+}
+async function sauverAutomate(ev,id){
+  ev.preventDefault();const f=ev.target;
+  const transport=f.transport.value;
+  const transportConfig=transport==='serial'?{port:f.port.value,baudRate:+f.baudRate.value||9600}
+    :transport==='tcp'?{host:f.host.value,port:+f.tcpPort.value,mode:f.mode.value}
+    :{dossier:f.dossier.value};
+  const body={id:f.id.value,nom:f.nom.value,constructeur:f.constructeur.value,modele:f.modele.value,
+    protocole:f.protocole.value,famille:f.famille.value,transport,transportConfig,actif:f.actif.checked};
+  try{await send(id?'/automates/'+id:'/automates',id?'PUT':'POST',body);
+    $('#modal').innerHTML='';toast('Automate enregistré');vueAutomates();}
+  catch(e){toast(e.message,true);}
+}
+async function supprAutomate(id){if(!confirm('Supprimer cet automate ?'))return;
+  await send('/automates/'+id,'DELETE');toast('Supprimé');vueAutomates();}
+async function testAutomate(id){try{const r=await send(`/automates/${id}/test`,'POST');toast(r.success?'Communication OK':'Échec — aucun connecteur actif pour ce modèle',!r.success);}catch(e){toast(e.message,true);}}
+
+async function modalMapping(id){
+  const m=await get(`/automates/${id}/mappings`);
+  $('#modal').innerHTML=`<div class="modal"><div style="width:580px">
+    <h3>Mappings — ${esc(id)}</h3>
+    <p style="font-size:12px;color:var(--texte-doux)">Code envoyé par l'automate → code attendu par Easy Medical
+    (ParametreNfs.PARAMETRE, ParamBiochimie.CodeB, Article hormone…)</p>
+    <table id="tabMap"><thead><tr><th>Famille</th><th>Code automate</th><th>Code Easy Medical</th><th></th></tr></thead>
+    <tbody>${(m.length?m:[{famille:'nfs',code_automate:'',code_em:''}]).map(x=>ligneMap(x)).join('')}</tbody></table>
+    <button class="act sec" onclick="ajoutLigneMap()">+ Ligne</button>
+    <div style="margin-top:14px;text-align:right">
+      <button class="act sec" onclick="$('#modal').innerHTML=''">Fermer</button>
+      <button class="act" onclick="sauverMapping('${esc(id)}')">Enregistrer</button></div></div></div>`;
+}
+const ligneMap=x=>`<tr><td><select class="m-fam">${['nfs','biochimie','hormones','vs'].map(f=>`<option ${x.famille===f?'selected':''}>${f}</option>`).join('')}</select></td>
+  <td><input class="m-ca" value="${esc(x.code_automate||'')}" placeholder="WBC"></td>
+  <td><input class="m-ce" value="${esc(x.code_em||'')}" placeholder="GB"></td>
+  <td><button class="act dgr" onclick="this.closest('tr').remove()">✕</button></td></tr>`;
+const ajoutLigneMap=()=>$('#tabMap tbody').insertAdjacentHTML('beforeend',ligneMap({famille:'nfs'}));
+async function sauverMapping(id){
+  const rows=[...document.querySelectorAll('#tabMap tbody tr')].map(tr=>({
+    famille:tr.querySelector('.m-fam').value,code_automate:tr.querySelector('.m-ca').value,code_em:tr.querySelector('.m-ce').value
+  })).filter(r=>r.code_automate&&r.code_em);
+  await send(`/automates/${id}/mappings`,'PUT',rows);$('#modal').innerHTML='';toast('Mappings enregistrés');
+}
+
+// ---------- Pagination partagée ----------
+function barrePagination(p,fn){
+  if(p.pages<=1)return `<div style="font-size:12px;color:var(--texte-doux);padding:10px 16px">${p.total} ligne(s)</div>`;
+  return `<div style="display:flex;gap:12px;align-items:center;padding:12px 16px;font-size:13px;border-top:1px solid var(--bord)">
+    <button class="act sec" ${p.page<=1?'disabled':''} onclick="${fn}(${p.page-1})">← Préc.</button>
+    <span>Page <b>${p.page}</b> / ${p.pages} — ${p.total} ligne(s)</span>
+    <button class="act sec" ${p.page>=p.pages?'disabled':''} onclick="${fn}(${p.page+1})">Suiv. →</button></div>`;
+}
+let resPage=1,jrnPage=1;
+
+// ---------- Résultats ----------
+async function vueResultats(){
+  resPage=1;
+  $('#vue').innerHTML=`
+    <div class="filtre">
+      <div><label>Famille</label><select id="f-fam"><option value="">Toutes</option>${['nfs','biochimie','hormones','vs'].map(f=>`<option>${f}</option>`).join('')}</select></div>
+      <div><label>État</label><select id="f-etat"><option value="">Tous</option><option>en_attente</option><option>servi</option><option>erreur</option></select></div>
+      <div><label>Échantillon</label><input id="f-ech" placeholder="n° échantillon"></div>
+      <div><label>Période</label><select id="f-per"><option value="0">Tout</option><option value="1">24 h</option><option value="7" selected>7 jours</option><option value="30">30 jours</option></select></div>
+      <button class="act" onclick="resPage=1;chargerResultats()">Filtrer</button>
+      <button class="act sec" onclick="relancerErreurs()">↺ Relancer erreurs</button>
+      <button class="act sec" onclick="exporterResultats()">⬇ CSV</button>
+      <button class="act dgr" onclick="purgerResultats()">Purger</button></div>
+    <div class="bloc" id="tabRes"></div>`;
+  chargerResultats();
+}
+async function chargerResultats(page){
+  if(page!=null)resPage=page;
+  const q=new URLSearchParams({famille:$('#f-fam').value,etat:$('#f-etat').value,echantillon:$('#f-ech').value,jours:$('#f-per').value,page:resPage});
+  const r=await get('/resultats?'+q);
+  const l=r.lignes;
+  $('#tabRes').innerHTML=!l.length?'<div class="vide">Aucun résultat.</div>':
+  `<table><thead><tr><th>Date</th><th>Famille</th><th>Échantillon</th><th>Patient</th><th>Paramètre</th><th>Valeur</th><th>Unité</th><th>Flags</th><th>Sync</th><th>Automate</th><th>Actions</th></tr></thead><tbody>
+  ${l.map(x=>`<tr><td>${x.date_analyse?new Date(x.date_analyse).toLocaleString('fr-FR'):''}</td>
+    <td>${esc(x.famille)}</td><td>${esc(x.id_echantillon)}</td><td>${esc(x.nom_patient||'')}</td>
+    <td><code>${esc(x.code_parametre)}</code></td><td><b>${esc(x.valeur)}</b></td><td>${esc(x.unite||'')}</td>
+    <td>${esc(x.flags||'')}</td><td><span class="badge ${badgeSync(x.etat_sync)}">${x.etat_sync}</span></td>
+    <td>${esc(x.automate_id)}</td>
+    <td style="white-space:nowrap"><button class="act sec" onclick="detailResultat(${x.id})">Détail</button>
+        ${x.etat_sync!=='en_attente'?`<button class="act" onclick="relancerResultat(${x.id})">↺</button>`:''}
+        <button class="act dgr" onclick="supprResultat(${x.id})">✕</button></td></tr>`).join('')}</tbody></table>`
+  +barrePagination(r,'chargerResultats');
+}
+async function detailResultat(id){
+  const x=await get('/resultats/'+id);
+  const lignes=[['ID',x.id],['Automate',x.automate_id],['Famille',x.famille],
+    ['Échantillon',x.id_echantillon],['Patient EM',x.id_patient],
+    ['Nom',x.nom_patient],['Prénom',x.prenom_patient],['Âge',x.age_patient],['Sexe',x.sexe_patient],
+    ['Paramètre',x.code_parametre],['Valeur',x.valeur],['Unité',x.unite],
+    ['Plage de référence',x.plage_reference],['Flags',x.flags],['Statut',x.statut],
+    ['Date analyse',x.date_analyse?new Date(x.date_analyse).toLocaleString('fr-FR'):''],
+    ['Sync',x.etat_sync],['Tentatives',x.nb_tentatives],['Empreinte',x.empreinte],
+    ['Reçu le',x.created_at?new Date(x.created_at).toLocaleString('fr-FR'):'']];
+  $('#modal').innerHTML=`<div class="modal"><div style="width:540px">
+    <h3>Résultat #${x.id}</h3>
+    <table><tbody>${lignes.map(([k,v])=>`<tr><th style="width:170px">${k}</th><td>${esc(v??'')}</td></tr>`).join('')}
+    ${x.message_brut?`<tr><th>Message brut</th><td><pre>${esc(x.message_brut)}</pre></td></tr>`:''}</tbody></table>
+    <div style="margin-top:14px;text-align:right"><button class="act sec" onclick="$('#modal').innerHTML=''">Fermer</button></div></div></div>`;
+}
+async function relancerResultat(id){
+  try{await send('/resultats/'+id+'/relancer','POST');toast('Remis en attente');chargerResultats();}
+  catch(e){toast(e.message,true);}
+}
+function demanderMdp(msg){
+  const m=prompt(msg+'\n\nMot de passe :');
+  return m===null?null:m;
+}
+async function supprResultat(id){
+  if(!confirm('Supprimer ce résultat ?'))return;
+  const mdp=demanderMdp('Confirmez la suppression du résultat #'+id);
+  if(mdp===null)return;
+  try{await send('/resultats/'+id,'DELETE',{mot_de_passe:mdp});toast('Supprimé');chargerResultats();}
+  catch(e){toast(e.message,true);}
+}
+async function relancerErreurs(){
+  if(!confirm('Remettre tous les résultats en erreur dans la file d\'attente ?'))return;
+  try{const r=await send('/resultats/relancer-erreurs','POST');
+    toast(`${r.relances} résultat(s) relancé(s)`);chargerResultats();}
+  catch(e){toast(e.message,true);}
+}
+function exporterResultats(){
+  const q=new URLSearchParams({famille:$('#f-fam').value,etat:$('#f-etat').value,echantillon:$('#f-ech').value,jours:$('#f-per').value});
+  location.href=API+'/resultats/export?'+q;
+}
+async function purgerResultats(){
+  const f=$('#f-fam').value,e=$('#f-etat').value;
+  const cible=f||e?`${f||'toutes familles'} / ${e||'tous états'}`:'TOUS les résultats';
+  if(!confirm(`Purger ${cible} ? Cette action est irréversible.`))return;
+  const mdp=demanderMdp(`Confirmez la purge : ${cible}`);
+  if(mdp===null)return;
+  try{const r=await send('/resultats/purger','POST',{famille:f||undefined,etat:e||undefined,mot_de_passe:mdp});
+    toast(`${r.supprimes} résultat(s) purgé(s)`);chargerResultats();}
+  catch(e){toast(e.message,true);}
+}
+
+// ---------- Journal ----------
+async function vueJournal(){
+  jrnPage=1;
+  const sources=await get('/journaux/sources');
+  $('#vue').innerHTML=`
+    <div class="filtre">
+      <div><label>Niveau</label><select id="j-niv"><option value="">Tous</option><option>info</option><option>warn</option><option>erreur</option></select></div>
+      <div><label>Source</label><select id="j-src"><option value="">Toutes</option>${sources.map(s=>`<option>${esc(s)}</option>`).join('')}</select></div>
+      <div><label>Recherche</label><input id="j-q" placeholder="texte, trame, code…"></div>
+      <div><label>Période</label><select id="j-per"><option value="0">Tout</option><option value="1">24 h</option><option value="7" selected>7 jours</option><option value="30">30 jours</option></select></div>
+      <button class="act" onclick="jrnPage=1;chargerJournal()">Filtrer</button>
+      <button class="act sec" onclick="exporterJournal()">⬇ CSV</button>
+      <button class="act dgr" onclick="purgerJournal()">Purger</button></div>
+    <div class="bloc" id="tabJrn"></div>`;
+  chargerJournal();
+}
+async function chargerJournal(page){
+  if(page!=null)jrnPage=page;
+  const q=new URLSearchParams({niveau:$('#j-niv').value,source:$('#j-src').value,q:$('#j-q').value,jours:$('#j-per').value,page:jrnPage});
+  const r=await get('/journaux?'+q);
+  const j=r.lignes;
+  $('#tabJrn').innerHTML=!j.length?'<div class="vide">Aucune entrée.</div>':
+  `<table><thead><tr><th>Date</th><th>Niveau</th><th>Source</th><th>Message</th><th>Actions</th></tr></thead><tbody>
+  ${j.map(l=>`<tr><td>${new Date(l.created_at).toLocaleString('fr-FR')}</td>
+    <td><span class="badge ${{info:'b-vert',warn:'b-orange',erreur:'b-rouge'}[l.niveau]}">${l.niveau}</span></td>
+    <td>${esc(l.source)}</td><td>${esc(l.message)}${l.details?' — <code>'+esc(String(l.details).slice(0,200))+'</code>':''}</td>
+    <td style="white-space:nowrap"><button class="act sec" onclick="detailJournal(${l.id})">Détail</button>
+        <button class="act dgr" onclick="supprJournal(${l.id})">✕</button></td></tr>`).join('')}</tbody></table>`
+  +barrePagination(r,'chargerJournal');
+}
+async function detailJournal(id){
+  const l=await get('/journaux/'+id);
+  $('#modal').innerHTML=`<div class="modal"><div style="width:580px">
+    <h3>Journal #${l.id} — ${esc(l.source)}</h3>
+    <table><tbody>
+      <tr><th style="width:140px">Date</th><td>${new Date(l.created_at).toLocaleString('fr-FR')}</td></tr>
+      <tr><th>Niveau</th><td><span class="badge ${{info:'b-vert',warn:'b-orange',erreur:'b-rouge'}[l.niveau]}">${l.niveau}</span></td></tr>
+      <tr><th>Message</th><td>${esc(l.message)}</td></tr>
+      <tr><th>Détails</th><td><pre>${esc(l.details||'—')}</pre></td></tr>
+    </tbody></table>
+    <div style="margin-top:14px;text-align:right"><button class="act sec" onclick="$('#modal').innerHTML=''">Fermer</button></div></div></div>`;
+}
+async function supprJournal(id){
+  if(!confirm('Supprimer cette entrée de journal ?'))return;
+  const mdp=demanderMdp('Confirmez la suppression de l\'entrée #'+id);
+  if(mdp===null)return;
+  try{await send('/journaux/'+id,'DELETE',{mot_de_passe:mdp});toast('Entrée supprimée');chargerJournal();}
+  catch(e){toast(e.message,true);}
+}
+function exporterJournal(){
+  const q=new URLSearchParams({niveau:$('#j-niv').value,source:$('#j-src').value,q:$('#j-q').value,jours:$('#j-per').value});
+  location.href=API+'/journaux/export?'+q;
+}
+async function purgerJournal(){
+  const n=$('#j-niv').value,s=$('#j-src').value;
+  const cible=n||s?`${s||'toutes sources'} / ${n||'tous niveaux'}`:'TOUT le journal';
+  if(!confirm(`Purger ${cible} ? Cette action est irréversible.`))return;
+  const mdp=demanderMdp(`Confirmez la purge : ${cible}`);
+  if(mdp===null)return;
+  try{const r=await send('/journaux/purger','POST',{niveau:n||undefined,source:s||undefined,mot_de_passe:mdp});
+    toast(`${r.supprimes} entrée(s) purgée(s)`);chargerJournal();}
+  catch(e){toast(e.message,true);}
+}
+
+// ---------- Paramètres (liaison Easy Medical / automates) ----------
+async function vueParam(){
+  const p=await get('/parametres');
+  $('#vue').innerHTML=`<div class="carte" style="max-width:600px"><h4>Liaison Easy Medical</h4>
+    <form onsubmit="sauverParam(event)">
+      <label>Mode push</label>
+      <select name="push_mode">
+        <option value="tcp" ${p.push_mode!=='https'?'selected':''}>TCP — lis_server local (déprécié)</option>
+        <option value="https" ${p.push_mode==='https'?'selected':''}>HTTPS — Easy Medical cloud (Vercel…)</option>
+      </select>
+      <label>URL Easy Medical</label>
+      <input name="em_url" value="${esc(p.em_url||'')}" placeholder="https://votre-easy-medical.vercel.app">
+      <label>ID entreprise (tenant EM — ObjectId)</label>
+      <input name="entreprise_id" value="${esc(p.entreprise_id||'')}" placeholder="66f0a1b2c3d4e5f6a7b8c9d0">
+      <label>Clé API automate (cleConnect du tenant)</label>
+      <input name="em_cle" value="${esc(p.em_cle||'')}" placeholder="secret partagé">
+      <label>Intervalle d'envoi (secondes)</label>
+      <input name="push_intervalle_s" value="${esc(p.push_intervalle_s||'15')}" type="number" min="5">
+      <label><input type="checkbox" name="push_actif" ${p.push_actif==='1'?'checked':''} style="width:auto"> Activer le mode push</label>
+      <div style="margin-top:16px"><button class="act">Enregistrer</button></div>
+    </form>
+    <p style="font-size:12px;color:var(--texte-doux);margin-top:16px">Mode pull (EM local) : laissez push désactivé et configurez les Liens automates dans EM.<br>
+    Mode cloud : cochez push + HTTPS, renseignez URL, ID entreprise et clé — CONNECT pousse les résultats vers l'API EM.<br>
+    Le port du serveur et les réglages système sont dans l'onglet <b>Configuration</b>.</p></div>`;
+}
+async function sauverParam(ev){ev.preventDefault();const f=ev.target;
+  await send('/parametres','PUT',{push_mode:f.push_mode.value,em_url:f.em_url.value,entreprise_id:f.entreprise_id.value,em_cle:f.em_cle.value,push_intervalle_s:f.push_intervalle_s.value,push_actif:f.push_actif.checked?'1':'0'});
+  toast('Paramètres enregistrés');}
+
+// ---------- Configuration système ----------
+async function vueSys(){
+  const p=await get('/parametres');
+  $('#vue').innerHTML=`<div class="carte" style="max-width:600px"><h4>Configuration système</h4>
+    <form onsubmit="sauverSys(event)">
+      <label>Port du serveur JSON (endpoints + interface)</label>
+      <input name="port_json" type="number" min="1" max="65535" value="${esc(p.port_json||'9100')}">
+      <label>Rétention du journal (jours)</label>
+      <input name="retention_jours" value="${esc(p.retention_jours||'30')}" type="number" min="1">
+      <label>Mot de passe interface</label>
+      <input name="ui_mdp_nouveau" type="password" autocomplete="new-password"
+        placeholder="${p.ui_mdp_actif==='1'?'Défini — saisir pour changer':'Aucun — accès libre'}">
+      ${p.ui_mdp_actif==='1'?'<label><input type="checkbox" name="ui_mdp_off" style="width:auto"> Désactiver la protection</label>':''}
+      <div style="margin-top:16px;display:flex;gap:10px">
+        <button class="act">Enregistrer</button>
+        <button type="button" class="act dgr" onclick="redemarrer()">Redémarrer le moteur</button>
+      </div>
+    </form>
+    <p style="font-size:12px;color:var(--texte-doux);margin-top:16px">Le port sert à la fois aux endpoints <code>/nfs|vs|hormones|biochimie/data.json</code> et à ce tableau de bord.<br>
+    Le mot de passe protège l'interface (cookie 12 h) — les endpoints Easy Medical restent accessibles sans mot de passe.<br>
+    Mot de passe perdu ? Le mot de passe de secours <code>connect-admin</code> donne toujours accès (connexion journalisée).<br>
+    Après changement de port, utilisez <b>Redémarrer</b> — le service reprend tout seul (~5 s).</p></div>`;
+}
+async function sauverSys(ev){ev.preventDefault();const f=ev.target;
+  const body={port_json:f.port_json.value,retention_jours:f.retention_jours.value};
+  if(f.ui_mdp_nouveau.value)body.ui_mdp_nouveau=f.ui_mdp_nouveau.value;
+  else if(f.ui_mdp_off&&f.ui_mdp_off.checked)body.ui_mdp_nouveau=' ';
+  await send('/parametres','PUT',body);
+  toast('Configuration enregistrée');vueSys();}
+async function redemarrer(){
+  if(!confirm('Redémarrer le moteur CONNECT ? La page se rechargera automatiquement.'))return;
+  try{await send('/redemarrer','POST');}catch(e){}
+  toast('Redémarrage en cours… reconnexion dans quelques secondes');
+  let essais=0;
+  const t=setInterval(async()=>{
+    essais++;
+    try{const r=await fetch('/ui/api/status');if(r.ok){clearInterval(t);location.reload();}}catch(e){}
+    if(essais>60)clearInterval(t);
+  },2000);
+}
+async function sauverParam(ev){ev.preventDefault();const f=ev.target;
+  const body={port_json:f.port_json.value,push_mode:f.push_mode.value,em_url:f.em_url.value,entreprise_id:f.entreprise_id.value,em_cle:f.em_cle.value,push_intervalle_s:f.push_intervalle_s.value,push_actif:f.push_actif.checked?'1':'0',retention_jours:f.retention_jours.value};
+  if(f.ui_mdp_nouveau.value)body.ui_mdp_nouveau=f.ui_mdp_nouveau.value;
+  else if(f.ui_mdp_off&&f.ui_mdp_off.checked)body.ui_mdp_nouveau=' ';
+  await send('/parametres','PUT',body);
+  toast('Paramètres enregistrés');vueParam();}
+
+const VUES={dash:vueDash,stats:vueStats,automates:vueAutomates,resultats:vueResultats,journal:vueJournal,param:vueParam,sys:vueSys};
+if(!VUES[onglet])onglet='dash';
+(async()=>{const ok=await verifierAuth();if(ok){nav();VUES[onglet]();etatLive();}})();
+</script>
+</body>
+</html>
