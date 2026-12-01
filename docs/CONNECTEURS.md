@@ -85,9 +85,13 @@ Les 3 connecteurs propriétaires ouvrent le transport configuré et consignent
 Codes émis par l'automate → codes attendus par Easy Medical, via la table
 `mappings` éditable dans l'UI par automate :
 
-- NFS : `code_parametre` → `ParametreNfs.PARAMETRE` — codes EM = codes
-  automate (`WBC`, `RBC`, `HGB`, `PLT`, `NEU#`, `NEU%`…), la DESCRIPTION
-  fait le lien avec l'acte (`WBC` → "GLOBULES BLANCS (GB)")
+- NFS : `code_parametre` → `ParametreNfs.PARAMETRE`. Les 18 codes présents
+  dans le seed Easy Medical sont `WBC`, `RBC`, `HGB`, `HCT`, `MCV`, `MCH`,
+  `MCHC`, `PLT`, `NEU%`, `NEU#`, `LYM%`, `LYM#`, `MON%`, `MON#`, `EOS%`,
+  `EOS#`, `BAS%`, `BAS#`. Chaque `code_em` NFS doit être l'un de ces codes
+  (ex. alias automate `PLQ` → `PLT`). Si l'automate émet déjà un code de cette
+  liste, il peut être transmis tel quel. `GB` et `PLQ` ne sont pas des codes
+  `PARAMETRE` de ce seed.
 - Biochimie : `chim` → `ParamBiochimie.CodeB` — codes réactifs
   (ex. `GLU` → `Glu-H`, `CHOL` → `TC`, `CREA` → `CREA-J`, `GGT` → `y-GT`)
 - Hormones : `Article` → liste figée EM (PSA, TSH, FSH, LH, AFP, TESTO, F-PSA,

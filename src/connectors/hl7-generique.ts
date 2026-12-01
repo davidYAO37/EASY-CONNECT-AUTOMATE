@@ -73,6 +73,15 @@ export class Hl7GeneriqueConnector extends BaseConnector {
     return this.getEtat() === "connecte" || this.getEtat() === "en_ecoute";
   }
 
+  /**
+   * Point d'extension : permet à un connecteur de rejeter des OBX qui ne sont
+   * pas des résultats biologiques (métadonnées, commentaires, modes...).
+   * Retourne true pour émettre le résultat, false pour l'ignorer.
+   */
+  protected filtrerResultat(_r: { codeParametre: string }): boolean {
+    return true;
+  }
+
   protected traiterMessage(message: string): void {
     this.emettreMessageBrut(message);
     try {
@@ -81,6 +90,7 @@ export class Hl7GeneriqueConnector extends BaseConnector {
       const famille = this.config.famille as FamilleAutomate;
 
       for (const r of resultats) {
+        if (!this.filtrerResultat(r)) continue;
         const codeEm =
           this.mappings.get(r.codeParametre.toUpperCase()) ?? r.codeParametre;
         this.emettreResultat({

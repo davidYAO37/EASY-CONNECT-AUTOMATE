@@ -18,7 +18,9 @@ import { FamilleAutomate } from "../types/easyMedicalContract";
  * → le code paramètre est en OBX-4 (pas OBX-3), la valeur reste en OBX-5,
  *   le statut en OBX-11. Codes émis : ESR, KATZ, 2HESR — la table mappings
  *   traduit : ESR→Vs(18°) (1ère heure EM), KATZ→KATZ (2ème heure EM).
- *   2HESR passe tel quel, ignoré par EM sauf mapping ajouté.
+ *   2HESR est ignoré : comme dans le traitement WinDev d'origine, la
+ *   "2EME HEURE" d'Easy Medical = l'index de Katz. Envoyer aussi 2HESR
+ *   produirait deux lignes "2EME HEURE" avec des valeurs différentes.
  */
 export class HumaSRate24PtConnector extends Hl7GeneriqueConnector {
   protected override traiterMessage(message: string): void {
@@ -39,7 +41,7 @@ export class HumaSRate24PtConnector extends Hl7GeneriqueConnector {
         }
         if (seg.nom === "OBX") {
           const codeAutomate = seg.champs[3] ?? "";
-          if (!codeAutomate) continue;
+          if (!codeAutomate || codeAutomate.toUpperCase() === "2HESR") continue;
           const codeEm =
             this.mappings.get(codeAutomate.toUpperCase()) ?? codeAutomate;
           this.emettreResultat({

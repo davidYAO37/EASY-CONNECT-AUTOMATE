@@ -3,7 +3,7 @@ import crypto from "crypto";
 import { BaseConnector, ConfigAutomate, EtatAutomate } from "../connectors/base-connector";
 import { fabriquerConnecteur } from "../connectors/registry";
 import { ResultatNormalise } from "../types/resultat";
-import { db, journal } from "../db/database";
+import { db, journal, canalFamille } from "../db/database";
 
 /**
  * Gestionnaire central : orchestre les connecteurs, déduplique les résultats
@@ -89,18 +89,24 @@ export class DeviceManager extends EventEmitter {
         .digest("hex");
     }
 
+    // r.famille = id de famille métier (ex. 'immunologie') ou canal historique ;
+    // la file et les endpoints EM travaillent sur le canal résolu.
+    const familleMetier = r.famille;
+    r.famille = canalFamille(r.famille) as ResultatNormalise["famille"];
+
     const info = db
       .prepare(
         `INSERT OR IGNORE INTO resultats
-         (empreinte, automate_id, famille, id_echantillon, id_patient, nom_patient,
+         (empreinte, automate_id, famille, famille_metier, id_echantillon, id_patient, nom_patient,
           prenom_patient, age_patient, sexe_patient, code_parametre, valeur, unite,
           plage_reference, flags, statut, date_analyse, message_brut)
-         VALUES (@empreinte, @automateId, @famille, @idEchantillon, @idPatient, @nomPatient,
+         VALUES (@empreinte, @automateId, @famille, @familleMetier, @idEchantillon, @idPatient, @nomPatient,
           @prenomPatient, @agePatient, @sexePatient, @codeParametre, @valeur, @unite,
           @plageReference, @flags, @statut, @dateAnalyse, @messageBrut)`
       )
       .run({
         ...r,
+        familleMetier,
         dateAnalyse: r.dateAnalyse?.toISOString?.() ?? r.dateAnalyse,
         idPatient: r.idPatient ?? null,
         nomPatient: r.nomPatient ?? null,

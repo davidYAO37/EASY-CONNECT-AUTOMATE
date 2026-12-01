@@ -46,6 +46,7 @@ const PORTS_DEFAUT: Record<FamilleAutomate, number> = {
   vs: 5800,
   hormones: 5900,
   biochimie: 7118,
+  labo: 0, // pas de listener TCP lis_server — le canal labo passe par pull /labo/data.json ou push HTTPS
 };
 
 function parametre(cle: string, defaut: string): string {

@@ -166,6 +166,10 @@ const ICO={
 const ONGLETS={dash:'Tableau de bord',stats:'Statistiques',automates:'Automates',resultats:'Résultats',journal:'Journal',param:'Paramètres',sys:'Configuration'};
 let onglet=localStorage.getItem('onglet')||'dash';
 let ALERTES={automates:0,resultats:0};
+let FAMILLES=[];
+async function chargerFamilles(){try{FAMILLES=await get('/familles');}catch(e){FAMILLES=[];}}
+const nomFamille=id=>{const f=FAMILLES.find(x=>x.id===id);return f?f.nom:String(id||'').toUpperCase();};
+const LIB_CANAL={nfs:'NFS',vs:'VS',hormones:'Hormones',biochimie:'Biochimie',labo:'Labo — toutes familles',aucun:'Aucun (manuel)'};
 
 function nav(){
   $('#nav').innerHTML=Object.entries(ONGLETS).map(([k,l])=>{
@@ -294,7 +298,7 @@ async function vueStats(){
     <div class="bloc"><div class="bloc-tete">Répartition par famille d'analyses</div>
       <div style="padding:8px 18px 16px">
       ${!st.parFamille.length?'<div class="vide">Aucun résultat reçu pour le moment.</div>':''}
-      ${st.parFamille.map(f=>`<div class="fam-ligne"><span class="nom">${esc(f.famille.toUpperCase())}</span>
+      ${st.parFamille.map(f=>`<div class="fam-ligne"><span class="nom">${esc(nomFamille(f.famille))}</span>
         <div class="piste">
           <div class="seg" style="width:${f.total?f.servi/f.total*100:0}%;background:var(--vert)"></div>
           <div class="seg" style="width:${f.total?f.en_attente/f.total*100:0}%;background:var(--orange)"></div>
@@ -307,7 +311,7 @@ async function vueStats(){
       ${!st.parAutomate.length?'<div class="vide">Aucun résultat reçu — les automates n\'ont pas encore transmis.</div>':
       `<table><thead><tr><th>Automate</th><th>Famille</th><th>Total</th><th>Servis</th><th>En attente</th><th>Erreurs</th><th>Dernière analyse</th></tr></thead><tbody>
       ${st.parAutomate.map(a=>`<tr><td><b>${esc(a.nom||a.automate_id)}</b><br><code>${esc(a.automate_id)}</code></td>
-        <td>${esc((a.famille||'').toUpperCase())}</td><td><b>${a.total}</b></td>
+        <td>${esc(nomFamille(a.famille))}</td><td><b>${a.total}</b></td>
         <td><span class="badge b-vert">${a.servi}</span></td>
         <td><span class="badge b-orange">${a.en_attente}</span></td>
         <td><span class="badge ${a.erreur?'b-rouge':'b-gris'}">${a.erreur}</span></td>
@@ -320,7 +324,7 @@ async function vueStats(){
       ${!st.parFamillePeriode.length?'<div class="vide">Aucun résultat sur cette période.</div>':
       `<table><thead><tr><th>Famille</th><th style="text-align:right">Reçus</th><th style="text-align:right">Servis</th><th style="text-align:right">En attente</th><th style="text-align:right">Erreurs</th><th style="text-align:right">% erreur</th><th style="text-align:right">Échantillons</th><th style="text-align:right">Patients</th></tr></thead><tbody>
       ${st.parFamillePeriode.map(f=>{const taux=f.total?Math.round(f.erreur/f.total*1000)/10:0;
-        return `<tr><td><b>${esc(f.famille.toUpperCase())}</b></td>
+        return `<tr><td><b>${esc(nomFamille(f.famille))}</b></td>
         <td style="text-align:right"><b>${f.total}</b></td>
         <td style="text-align:right"><span class="badge b-vert">${f.servi}</span></td>
         <td style="text-align:right"><span class="badge b-orange">${f.en_attente}</span></td>
@@ -346,7 +350,7 @@ async function vueAutomates(){
     ${!liste.length?'<div class="bloc"><div class="vide">Aucun automate. Ajoutez-en un pour commencer.</div></div>':
     `<div class="bloc"><table><thead><tr><th>Nom</th><th>Modèle</th><th>Protocole</th><th>Famille</th><th>Transport</th><th>Connexion</th><th>Actif</th><th></th></tr></thead><tbody>
     ${liste.map(a=>`<tr><td><b>${esc(a.nom)}</b><br><code>${esc(a.id)}</code></td>
-      <td>${esc(a.constructeur)} ${esc(a.modele)}</td><td>${esc(a.protocole)}</td><td>${esc(a.famille||'-')}</td><td>${esc(a.transport)}</td>
+      <td>${esc(a.constructeur)} ${esc(a.modele)}</td><td>${esc(a.protocole)}</td><td>${esc(nomFamille(a.famille))}</td><td>${esc(a.transport)}</td>
       <td><code style="display:block;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.transport_config)}</code></td><td>${a.actif?'✔':'—'}</td>
       <td style="white-space:nowrap"><button class="act sec" title="Modifier l'automate" onclick='modalAutomate(${JSON.stringify(a)})'>✎</button>
           <button class="act sec" title="Mappings codes automate → Easy Medical" onclick='modalMapping("${esc(a.id)}")'>⇄</button>
@@ -367,7 +371,7 @@ function modalAutomate(a){
       <div class="ligne"><div><label>Protocole</label>
         <select name="protocole">${['astm','hl7','proprietaire'].map(p=>`<option ${a&&a.protocole===p?'selected':''}>${p}</option>`).join('')}</select></div>
       <div><label>Famille EM alimentée</label>
-        <select name="famille">${['nfs','biochimie','hormones','vs'].map(f=>`<option ${a&&a.famille===f?'selected':''}>${f}</option>`).join('')}</select></div>
+        <select name="famille">${FAMILLES.map(f=>`<option value="${f.id}" ${a&&a.famille===f.id?'selected':''}>${esc(f.nom)} → ${f.canal}</option>`).join('')||['nfs','biochimie','hormones','vs','labo'].map(f=>`<option ${a&&a.famille===f?'selected':''}>${f}</option>`).join('')}</select></div>
       <div><label>Transport</label>
         <select name="transport" onchange="cfgTransport(this.value)">${['serial','tcp','fichier'].map(t=>`<option ${a&&a.transport===t?'selected':''}>${t}</option>`).join('')}</select></div></div>
       <div id="cfgTransport"></div>
@@ -416,7 +420,7 @@ async function modalMapping(id){
       <button class="act sec" onclick="$('#modal').innerHTML=''">Fermer</button>
       <button class="act" onclick="sauverMapping('${esc(id)}')">Enregistrer</button></div></div></div>`;
 }
-const ligneMap=x=>`<tr><td><select class="m-fam">${['nfs','biochimie','hormones','vs'].map(f=>`<option ${x.famille===f?'selected':''}>${f}</option>`).join('')}</select></td>
+const ligneMap=x=>`<tr><td><select class="m-fam">${['nfs','vs','hormones','biochimie','labo'].map(f=>`<option ${x.famille===f?'selected':''}>${f}</option>`).join('')}</select></td>
   <td><input class="m-ca" value="${esc(x.code_automate||'')}" placeholder="WBC"></td>
   <td><input class="m-ce" value="${esc(x.code_em||'')}" placeholder="GB"></td>
   <td><button class="act dgr" onclick="this.closest('tr').remove()">✕</button></td></tr>`;
@@ -443,7 +447,7 @@ async function vueResultats(){
   resPage=1;
   $('#vue').innerHTML=`
     <div class="filtre">
-      <div><label>Famille</label><select id="f-fam"><option value="">Toutes</option>${['nfs','biochimie','hormones','vs'].map(f=>`<option>${f}</option>`).join('')}</select></div>
+      <div><label>Famille</label><select id="f-fam"><option value="">Toutes</option>${[...new Set([...FAMILLES.map(f=>f.id),'nfs','vs','hormones','biochimie','labo'])].map(f=>`<option value="${f}">${esc(nomFamille(f))}</option>`).join('')}</select></div>
       <div><label>État</label><select id="f-etat"><option value="">Tous</option><option>en_attente</option><option>servi</option><option>erreur</option></select></div>
       <div><label>Échantillon</label><input id="f-ech" placeholder="n° échantillon"></div>
       <div><label>Période</label><select id="f-per"><option value="0">Tout</option><option value="1">24 h</option><option value="7" selected>7 jours</option><option value="30">30 jours</option></select></div>
@@ -462,7 +466,7 @@ async function chargerResultats(page){
   $('#tabRes').innerHTML=!l.length?'<div class="vide">Aucun résultat.</div>':
   `<table><thead><tr><th>Date</th><th>Famille</th><th>Échantillon</th><th>Patient</th><th>Paramètre</th><th>Valeur</th><th>Unité</th><th>Flags</th><th>Sync</th><th>Automate</th><th>Actions</th></tr></thead><tbody>
   ${l.map(x=>`<tr><td>${x.date_analyse?new Date(x.date_analyse).toLocaleString('fr-FR'):''}</td>
-    <td>${esc(x.famille)}</td><td>${esc(x.id_echantillon)}</td><td>${esc(x.nom_patient||'')}</td>
+    <td>${esc(nomFamille(x.famille_metier||x.famille))}</td><td>${esc(x.id_echantillon)}</td><td>${esc(x.nom_patient||'')}</td>
     <td><code>${esc(x.code_parametre)}</code></td><td><b>${esc(x.valeur)}</b></td><td>${esc(x.unite||'')}</td>
     <td>${esc(x.flags||'')}</td><td><span class="badge ${badgeSync(x.etat_sync)}">${x.etat_sync}</span></td>
     <td>${esc(x.automate_id)}</td>
@@ -473,7 +477,7 @@ async function chargerResultats(page){
 }
 async function detailResultat(id){
   const x=await get('/resultats/'+id);
-  const lignes=[['ID',x.id],['Automate',x.automate_id],['Famille',x.famille],
+  const lignes=[['ID',x.id],['Automate',x.automate_id],['Famille',nomFamille(x.famille_metier||x.famille)],
     ['Échantillon',x.id_echantillon],['Patient EM',x.id_patient],
     ['Nom',x.nom_patient],['Prénom',x.prenom_patient],['Âge',x.age_patient],['Sexe',x.sexe_patient],
     ['Paramètre',x.code_parametre],['Valeur',x.valeur],['Unité',x.unite],
@@ -610,8 +614,42 @@ async function vueParam(){
     </form>
     <p style="font-size:12px;color:var(--texte-doux);margin-top:16px">Mode pull (EM local) : laissez push désactivé et configurez les Liens automates dans EM.<br>
     Mode cloud : cochez push + HTTPS, renseignez URL, ID entreprise et clé — CONNECT pousse les résultats vers l'API EM.<br>
-    Le port du serveur et les réglages système sont dans l'onglet <b>Configuration</b>.</p></div>`;
+    Le port du serveur et les réglages système sont dans l'onglet <b>Configuration</b>.</p></div>
+    <div class="carte" style="max-width:600px;margin-top:18px"><h4>Familles d'analyses</h4>
+    <p style="font-size:12px;color:var(--texte-doux)">Chaque automate est rattaché à une famille ; le <b>canal</b> choisit la route d'import Easy Medical
+    (NFS, VS, Hormones, Biochimie, <b>Labo</b> = écriture directe dans les résultats de la ligne de prestation — toutes les autres familles, ou <b>Aucun</b> = saisie manuelle).</p>
+    <div id="tabFamilles"></div>
+    <form onsubmit="sauverFamille(event)" style="margin-top:12px">
+      <div class="ligne"><div><label>Identifiant</label><input name="f_id" required placeholder="hemostase"></div>
+      <div><label>Nom affiché</label><input name="f_nom" required placeholder="HEMOSTASE"></div></div>
+      <div class="ligne"><div><label>Canal Easy Medical</label>
+        <select name="f_canal">${['nfs','vs','hormones','biochimie','labo','aucun'].map(c=>`<option value="${c}">${LIB_CANAL[c]}</option>`).join('')}</select></div>
+      <div><label>&nbsp;</label><button class="act" style="width:100%">+ Ajouter</button></div></div>
+    </form></div>`;
+  vueFamilles();
 }
+async function vueFamilles(){
+  const f=await get('/familles');
+  $('#tabFamilles').innerHTML=!f.length?'<div class="vide">Aucune famille.</div>':
+  `<table><thead><tr><th>Nom</th><th>Canal EM</th><th></th></tr></thead><tbody>
+  ${f.map(x=>`<tr><td><b>${esc(x.nom)}</b><br><code>${esc(x.id)}</code></td>
+    <td><select onchange="send('/familles/${x.id}','PUT',{canal:this.value}).then(()=>{toast('Canal mis à jour');vueFamilles();})">
+      ${['nfs','vs','hormones','biochimie','labo','aucun'].map(c=>`<option value="${c}" ${x.canal===c?'selected':''}>${LIB_CANAL[c]}</option>`).join('')}
+    </select></td>
+    <td><button class="act sec" title="Renommer" onclick="renommerFamille('${esc(x.id)}','${esc(x.nom)}')">✎</button>
+        <button class="act dgr" title="Supprimer" onclick="supprFamille('${esc(x.id)}')">✕</button></td></tr>`).join('')}</tbody></table>`;
+}
+async function sauverFamille(ev){ev.preventDefault();const f=ev.target;
+  const id=f.f_id.value.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'');
+  if(!id){toast('Identifiant invalide',true);return;}
+  try{await send('/familles','POST',{id,nom:f.f_nom.value.trim(),canal:f.f_canal.value});
+    await chargerFamilles();toast('Famille ajoutée');vueFamilles();f.reset();}
+  catch(e){toast(e.message,true);}}
+async function renommerFamille(id,nom){const n=prompt('Nouveau nom :',nom);if(!n||n===nom)return;
+  await send('/familles/'+id,'PUT',{nom:n});await chargerFamilles();toast('Famille renommée');vueFamilles();}
+async function supprFamille(id){if(!confirm('Supprimer cette famille ?'))return;
+  try{await send('/familles/'+id,'DELETE');await chargerFamilles();toast('Supprimée');vueFamilles();}
+  catch(e){toast(e.message,true);}}
 async function sauverParam(ev){ev.preventDefault();const f=ev.target;
   await send('/parametres','PUT',{push_mode:f.push_mode.value,em_url:f.em_url.value,entreprise_id:f.entreprise_id.value,em_cle:f.em_cle.value,push_intervalle_s:f.push_intervalle_s.value,push_actif:f.push_actif.checked?'1':'0'});
   toast('Paramètres enregistrés');}
@@ -665,7 +703,7 @@ async function sauverParam(ev){ev.preventDefault();const f=ev.target;
 
 const VUES={dash:vueDash,stats:vueStats,automates:vueAutomates,resultats:vueResultats,journal:vueJournal,param:vueParam,sys:vueSys};
 if(!VUES[onglet])onglet='dash';
-(async()=>{const ok=await verifierAuth();if(ok){nav();VUES[onglet]();etatLive();}})();
+(async()=>{const ok=await verifierAuth();if(ok){await chargerFamilles();nav();VUES[onglet]();etatLive();}})();
 </script>
 </body>
 </html>

@@ -137,16 +137,16 @@ Vérification : http://localhost:9100/health → {"status":"ok"}</pre>
 <div class="crit"><b>Un résultat n'est rattaché à un examen que si l'idEchantillon = CodePrestation EM.</b><br>
 Procédure labo : étiquette code-barres <b>CodePrestation</b> sur le tube → scanner à l'automate.</div>
 
-<h2><span class="step">9</span>Mappings (préchargés)</h2>
-<p>La table <b>mappings</b> contient déjà les correspondances réelles EM (vérifiées contre les exports WinDev) :</p>
+<h2><span class="step">9</span>Mappings</h2>
+<p>Configurez dans la table <b>mappings</b> les codes émis par chaque automate vers les codes attendus par Easy Medical :</p>
 <table>
 <tr><th>Famille</th><th>Principe</th><th>Exemples</th></tr>
-<tr><td>NFS</td><td>code automate → <code>ParametreNfs.PARAMETRE</code></td><td><code>WBC→WBC</code>, <code>NEU→NEU#</code>, <code>MONO→MON#</code></td></tr>
+<tr><td>NFS</td><td>code automate → l'un des 18 codes <code>ParametreNfs.PARAMETRE</code> du seed : <code>WBC, RBC, HGB, HCT, MCV, MCH, MCHC, PLT, NEU%, NEU#, LYM%, LYM#, MON%, MON#, EOS%, EOS#, BAS%, BAS#</code></td><td><code>WBC→WBC</code>, <code>NEU→NEU#</code>, <code>MONO→MON#</code>, <code>PLQ→PLT</code></td></tr>
 <tr><td>Biochimie</td><td>code automate → <code>ParamBiochimie.CodeB</code></td><td><code>GLU→Glu-H</code>, <code>CHOL→TC</code>, <code>CREA→CREA-J</code>, <code>GGT→y-GT</code></td></tr>
 <tr><td>Hormones</td><td>code → <code>article</code> EM</td><td><code>TSH, PSA, F-PSA, FSH, LH, AFP, TESTO, HBA1C, PRL→PLR, HCG→??-HCG</code></td></tr>
 <tr><td>VS</td><td>code → <code>parametres</code> EM</td><td><code>ESR→Vs(18°)</code>, <code>KATZ→KATZ</code></td></tr>
 </table>
-<p>Ajustable par automate dans l'onglet <b>Mappings</b>. Un code sans mapping passe tel quel.</p>
+<p>Ajustable par automate dans l'onglet <b>Mappings</b>. Un code sans mapping passe tel quel : vérifiez qu'il appartient aux codes disponibles dans Easy Medical.</p>
 
 <h2><span class="step">10</span>Configuration Easy Medical</h2>
 <p><b>Mode pull (EM local)</b> — Easy Medical → <b>Liens automates</b> (un seul enregistrement) :</p>

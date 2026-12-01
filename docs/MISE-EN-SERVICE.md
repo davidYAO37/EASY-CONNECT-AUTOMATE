@@ -31,7 +31,8 @@ résultat validé par le biologiste dans Easy Medical.
 - Easy Medical déployé **en local** (le pull ne fonctionne pas vers Vercel)
 - Un compte biologiste/admin avec la permission `parametrage_actes_biologie`
 - Paramétrages en place :
-  - `ParametreNfs` (codes PARAMETRE : GB, HGB, PLQ…)
+  - `ParametreNfs` (codes PARAMETRE du seed : WBC, RBC, HGB, HCT, MCV, MCH, MCHC, PLT,
+    NEU%, NEU#, LYM%, LYM#, MON%, MON#, EOS%, EOS#, BAS%, BAS#)
   - `ParamBiochimie` (codes CodeB : GLY, CHOLT…)
   - `ActeParamLabo` (paramètres par acte)
 
@@ -154,13 +155,15 @@ Onglet **Automates** → bouton **Mappings** de l'automate :
 
 | Automate émet | Easy Medical attend |
 |---|---|
-| `WBC` | `GB` (ParametreNfs.PARAMETRE) |
+| `WBC` | `WBC` (ParametreNfs.PARAMETRE) |
 | `GLU` | `GLY` (ParamBiochimie.CodeB) |
 | `TSH` | `TSH` (Article hormone) |
 
 Renseigner **tous** les paramètres que l'automate envoie — se baser sur les
 tables EM (Parametrage → actes de biologie). Un code sans mapping passe
-tel quel.
+tel quel. Pour la NFS, le code cible doit être l'un des 18 codes seed :
+`WBC`, `RBC`, `HGB`, `HCT`, `MCV`, `MCH`, `MCHC`, `PLT`, `NEU%`, `NEU#`,
+`LYM%`, `LYM#`, `MON%`, `MON#`, `EOS%`, `EOS#`, `BAS%`, `BAS#`.
 
 ## ÉTAPE 9 bis — Paramètres généraux (table `parametres`, éditables dans l'UI)
 

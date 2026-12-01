@@ -1,6 +1,6 @@
 import { BaseConnector, ConfigAutomate } from "./base-connector";
 import { AstmSession } from "../protocols/astm/session";
-import { decouperEnregistrements, extraireResultats } from "../protocols/astm/parser";
+import { decouperEnregistrements, extraireResultats, AstmRecord, AstmResultat } from "../protocols/astm/parser";
 import { SerialTransport } from "../transport/serial";
 import { TcpTransport } from "../transport/tcp";
 import { db, journal } from "../db/database";
@@ -99,11 +99,19 @@ export class AstmGeneriqueConnector extends BaseConnector {
     return this.getEtat() === "connecte" || this.getEtat() === "en_ecoute";
   }
 
+  /**
+   * Décodage E1394 → résultats normalisés. Le mapping des champs varie selon
+   * le constructeur : les connecteurs spécifiques surchargent cette méthode.
+   */
+  protected decoderResultats(records: AstmRecord[]): AstmResultat[] {
+    return extraireResultats(records);
+  }
+
   private traiterMessage(message: string): void {
     this.emettreMessageBrut(message);
     try {
       const records = decouperEnregistrements(message);
-      const resultats = extraireResultats(records);
+      const resultats = this.decoderResultats(records);
       const famille = this.config.famille as FamilleAutomate;
 
       for (const r of resultats) {
@@ -126,7 +134,7 @@ export class AstmGeneriqueConnector extends BaseConnector {
           unite: r.unite,
           plageReference: r.plageReference,
           flags: r.flag,
-          dateAnalyse: new Date(),
+          dateAnalyse: r.dateAnalyse ? new Date(r.dateAnalyse) : new Date(),
           messageBrut: message,
         });
       }

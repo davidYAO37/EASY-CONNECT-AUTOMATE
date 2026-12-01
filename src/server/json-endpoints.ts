@@ -5,6 +5,7 @@ import {
   VsResultatJson,
   HormoneResultatJson,
   BiochimieResultatJson,
+  LaboResultatJson,
 } from "../types/easyMedicalContract";
 
 /**
@@ -16,6 +17,7 @@ import {
  *   LienHormone   → http://<pc-labo>:9100/hormones/data.json
  *   LienVS        → http://<pc-labo>:9100/vs/data.json
  *   LienBiochimie → http://<pc-labo>:9100/biochimie/data.json
+ *   LienLabo      → http://<pc-labo>:9100/labo/data.json
  *
  * Chaque endpoint renvoie un tableau JSON au contrat EXACT attendu par les
  * routes /api/automates/*\/import d'EASY-MEDICAL — aucune modification du code
@@ -143,6 +145,25 @@ export function creerServeurJson(port = 9100): express.Express {
     }));
     marquerServis(lignes);
     journal("info", "serveur", `Biochimie : ${out.length} résultat(s) servi(s)`);
+    res.json(out);
+  });
+
+  // Canal générique : immunologie, bactériologie et toute famille d'actes
+  // sans endpoint dédié — EM écrit directement dans ResultatLignePrestation.
+  app.get("/labo/data.json", (_req, res) => {
+    const lignes = lignesFamille("labo");
+    const out: LaboResultatJson[] = lignes.map((l) => ({
+      id: l.id,
+      echantillon: l.id_echantillon,
+      param: l.code_parametre,
+      resultat: l.valeur,
+      unite: l.unite ?? "",
+      plage: l.plage_reference ?? "",
+      dateAnalyse: l.date_analyse ?? "",
+      statut: l.statut ?? "",
+    }));
+    marquerServis(lignes);
+    journal("info", "serveur", `Labo : ${out.length} résultat(s) servi(s)`);
     res.json(out);
   });
 

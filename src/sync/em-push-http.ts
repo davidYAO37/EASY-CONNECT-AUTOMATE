@@ -18,7 +18,7 @@ import { FamilleAutomate } from "../types/easyMedicalContract";
  *   push_actif=1  push_mode=https  em_url  em_cle  entreprise_id  push_intervalle_s
  */
 
-const FAMILLES: FamilleAutomate[] = ["nfs", "vs", "hormones", "biochimie"];
+const FAMILLES: FamilleAutomate[] = ["nfs", "vs", "hormones", "biochimie", "labo"];
 
 function parametre(cle: string, defaut: string): string {
   const row = db.prepare("SELECT valeur FROM parametres WHERE cle = ?").get(cle) as
@@ -90,6 +90,13 @@ function lignesVersContrat(famille: FamilleAutomate, lignes: LigneDb[]): Record<
           chim: l.code_parametre, resultat: l.valeur,
           unite: l.unite ?? "", plage: l.plage_reference ?? "",
           idEchantillon: l.id_echantillon, id: l.id,
+        };
+      case "labo":
+        return {
+          id: l.id, echantillon: l.id_echantillon,
+          param: l.code_parametre, resultat: l.valeur,
+          unite: l.unite ?? "", plage: l.plage_reference ?? "",
+          dateAnalyse: l.date_analyse ?? "", statut: l.statut ?? "",
         };
     }
   });

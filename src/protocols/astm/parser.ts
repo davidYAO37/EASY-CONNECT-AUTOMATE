@@ -21,6 +21,8 @@ export interface AstmResultat {
   unite?: string;
   plageReference?: string;
   flag?: string;
+  /** Date/heure d'analyse si présente dans la trame (format constructeur). */
+  dateAnalyse?: string;
   idEchantillon?: string;
   idPatient?: string;
   nomPatient?: string;
@@ -41,7 +43,10 @@ function ageDepuisNaissance(naissance?: string): string | undefined {
 
 export function decouperEnregistrements(message: string): AstmRecord[] {
   return message
-    .split(/\r?\n/)
+    // E1394 : les enregistrements peuvent être séparés par CR, LF ou CRLF
+    // (Mindray BS-240 utilise CR seul — un split sur \n uniquement fusionnait
+    // tout le message en un seul enregistrement et donnait 0 résultat).
+    .split(/\r\n|\r|\n/)
     .map((l) => l.trim())
     .filter((l) => l.length > 0)
     .map((ligne) => {

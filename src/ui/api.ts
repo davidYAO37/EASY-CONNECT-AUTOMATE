@@ -130,12 +130,12 @@ export function creerApiUi(manager: DeviceManager): Router {
   api.get("/status", (_req, res) => {
     const compteurs = db
       .prepare(
-        `SELECT famille,
+        `SELECT COALESCE(famille_metier, famille) AS famille,
                 COUNT(*) AS total,
                 SUM(etat_sync = 'en_attente') AS en_attente,
                 SUM(etat_sync = 'servi') AS servi,
                 SUM(etat_sync = 'erreur') AS erreur
-         FROM resultats GROUP BY famille`
+         FROM resultats GROUP BY COALESCE(famille_metier, famille)`
       )
       .all();
     const automates = (db.prepare("SELECT * FROM automates ORDER BY nom").all() as any[]).map((a) => ({
@@ -190,16 +190,16 @@ export function creerApiUi(manager: DeviceManager): Router {
       .all();
     const parFamille = db
       .prepare(
-        `SELECT famille, COUNT(*) AS total,
+        `SELECT COALESCE(famille_metier, famille) AS famille, COUNT(*) AS total,
                 SUM(etat_sync = 'servi') AS servi,
                 SUM(etat_sync = 'en_attente') AS en_attente,
                 SUM(etat_sync = 'erreur') AS erreur
-         FROM resultats GROUP BY famille ORDER BY total DESC`
+         FROM resultats GROUP BY COALESCE(famille_metier, famille) ORDER BY total DESC`
       )
       .all();
     const parFamillePeriode = db
       .prepare(
-        `SELECT famille,
+        `SELECT COALESCE(famille_metier, famille) AS famille,
                 COUNT(*) AS total,
                 SUM(etat_sync = 'servi') AS servi,
                 SUM(etat_sync = 'en_attente') AS en_attente,
@@ -207,7 +207,7 @@ export function creerApiUi(manager: DeviceManager): Router {
                 COUNT(DISTINCT id_echantillon) AS echantillons,
                 COUNT(DISTINCT id_patient) AS patients
          FROM resultats WHERE 1 = 1 ${condDate}
-         GROUP BY famille ORDER BY total DESC`
+         GROUP BY COALESCE(famille_metier, famille) ORDER BY total DESC`
       )
       .all();
     const activite = db
@@ -287,6 +287,73 @@ export function creerApiUi(manager: DeviceManager): Router {
     res.json({ success: ok });
   });
 
+  // ---- Familles métier (configurables) ----
+  const CANAUX_FAMILLE = new Set(["nfs", "vs", "hormones", "biochimie", "labo", "aucun"]);
+
+  api.get("/familles", (_req, res) => {
+    res.json(db.prepare("SELECT * FROM familles ORDER BY ordre, nom").all());
+  });
+
+  api.post("/familles", (req, res) => {
+    const f = req.body ?? {};
+    const id = String(f.id ?? "").trim();
+    const nom = String(f.nom ?? "").trim();
+    if (!id || !nom) {
+      res.status(400).json({ message: "id et nom sont requis" });
+      return;
+    }
+    if (!CANAUX_FAMILLE.has(f.canal)) {
+      res.status(400).json({ message: "canal invalide (nfs|vs|hormones|biochimie|labo|aucun)" });
+      return;
+    }
+    const r = db
+      .prepare("INSERT OR IGNORE INTO familles (id, nom, canal, ordre) VALUES (?, ?, ?, ?)")
+      .run(id, nom, f.canal, Number(f.ordre) || 0);
+    if (r.changes === 0) {
+      res.status(409).json({ message: "Cette famille existe déjà" });
+      return;
+    }
+    journal("info", "ui", `Famille créée : ${id} (${nom} → ${f.canal})`);
+    res.status(201).json({ success: true });
+  });
+
+  api.put("/familles/:id", (req, res) => {
+    const f = req.body ?? {};
+    if (f.canal !== undefined && !CANAUX_FAMILLE.has(f.canal)) {
+      res.status(400).json({ message: "canal invalide (nfs|vs|hormones|biochimie|labo|aucun)" });
+      return;
+    }
+    const actuelle = db.prepare("SELECT * FROM familles WHERE id = ?").get(req.params.id) as
+      | { id: string; nom: string; canal: string; ordre: number }
+      | undefined;
+    if (!actuelle) {
+      res.status(404).json({ message: "Famille introuvable" });
+      return;
+    }
+    db.prepare("UPDATE familles SET nom = ?, canal = ?, ordre = ? WHERE id = ?").run(
+      String(f.nom ?? actuelle.nom).trim() || actuelle.nom,
+      f.canal ?? actuelle.canal,
+      f.ordre !== undefined ? Number(f.ordre) || 0 : actuelle.ordre,
+      req.params.id
+    );
+    journal("info", "ui", `Famille modifiée : ${req.params.id} (canal ${f.canal ?? actuelle.canal})`);
+    res.json({ success: true });
+  });
+
+  api.delete("/familles/:id", (req, res) => {
+    const usage = db
+      .prepare("SELECT COUNT(*) AS n FROM automates WHERE famille = ?")
+      .get(req.params.id) as { n: number };
+    if (usage.n > 0) {
+      res.status(409).json({ message: `Famille utilisée par ${usage.n} automate(s) — réassignez-les d'abord` });
+      return;
+    }
+    const r = db.prepare("DELETE FROM familles WHERE id = ?").run(req.params.id);
+    if (r.changes === 0) { res.status(404).json({ message: "Famille introuvable" }); return; }
+    journal("info", "ui", `Famille supprimée : ${req.params.id}`);
+    res.json({ success: true });
+  });
+
   // ---- Mappings code automate → code EM ----
   api.get("/automates/:id/mappings", (req, res) => {
     res.json(
@@ -319,7 +386,7 @@ export function creerApiUi(manager: DeviceManager): Router {
     const limit = Math.min(200, Math.max(10, parseInt(req.query.limit as string) || 50));
     const clauses: string[] = [];
     const params: unknown[] = [];
-    if (famille) { clauses.push("famille = ?"); params.push(famille); }
+    if (famille) { clauses.push("(famille = ? OR famille_metier = ?)"); params.push(famille, famille); }
     if (etat) { clauses.push("etat_sync = ?"); params.push(etat); }
     if (echantillon) { clauses.push("id_echantillon LIKE ?"); params.push(`%${echantillon}%`); }
     const jours = Math.min(365, Math.max(0, parseInt(req.query.jours as string) || 0));
@@ -327,7 +394,7 @@ export function creerApiUi(manager: DeviceManager): Router {
     const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
     const total = (db.prepare(`SELECT COUNT(*) AS n FROM resultats ${where}`).get(...params) as { n: number }).n;
     const lignes = db.prepare(
-      `SELECT id, empreinte, automate_id, famille, id_echantillon, id_patient,
+      `SELECT id, empreinte, automate_id, famille, famille_metier, id_echantillon, id_patient,
               nom_patient, prenom_patient, age_patient, sexe_patient,
               code_parametre, valeur, unite, plage_reference, flags,
               statut, date_analyse, etat_sync, nb_tentatives, created_at
@@ -341,14 +408,14 @@ export function creerApiUi(manager: DeviceManager): Router {
     const { famille, etat, echantillon } = req.query as Record<string, string>;
     const clauses: string[] = [];
     const params: unknown[] = [];
-    if (famille) { clauses.push("famille = ?"); params.push(famille); }
+    if (famille) { clauses.push("(famille = ? OR famille_metier = ?)"); params.push(famille, famille); }
     if (etat) { clauses.push("etat_sync = ?"); params.push(etat); }
     if (echantillon) { clauses.push("id_echantillon LIKE ?"); params.push(`%${echantillon}%`); }
     const jours = Math.min(365, Math.max(0, parseInt(req.query.jours as string) || 0));
     if (jours) { clauses.push("created_at >= datetime('now', ?)"); params.push(`-${jours} days`); }
     const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
     const lignes = db.prepare(
-      `SELECT id, automate_id, famille, id_echantillon, id_patient, nom_patient,
+      `SELECT id, automate_id, famille, famille_metier, id_echantillon, id_patient, nom_patient,
               prenom_patient, age_patient, sexe_patient, code_parametre, valeur, unite,
               plage_reference, flags, statut, date_analyse, etat_sync, nb_tentatives, created_at
        FROM resultats ${where} ORDER BY date_analyse DESC LIMIT 50000`
@@ -357,7 +424,7 @@ export function creerApiUi(manager: DeviceManager): Router {
       ["id", "automate", "famille", "echantillon", "id_patient", "nom", "prenom", "age", "sexe",
        "parametre", "valeur", "unite", "plage_reference", "flags", "statut", "date_analyse",
        "sync", "tentatives", "recu_le"],
-      lignes.map((l) => [l.id, l.automate_id, l.famille, l.id_echantillon, l.id_patient,
+      lignes.map((l) => [l.id, l.automate_id, l.famille_metier ?? l.famille, l.id_echantillon, l.id_patient,
         l.nom_patient, l.prenom_patient, l.age_patient, l.sexe_patient, l.code_parametre,
         l.valeur, l.unite, l.plage_reference, l.flags, l.statut, l.date_analyse,
         l.etat_sync, l.nb_tentatives, l.created_at]));
@@ -402,7 +469,7 @@ export function creerApiUi(manager: DeviceManager): Router {
     const { famille, etat } = (req.body ?? {}) as { famille?: string; etat?: string };
     const clauses: string[] = [];
     const params: unknown[] = [];
-    if (famille) { clauses.push("famille = ?"); params.push(famille); }
+    if (famille) { clauses.push("(famille = ? OR famille_metier = ?)"); params.push(famille, famille); }
     if (etat) { clauses.push("etat_sync = ?"); params.push(etat); }
     const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
     const r = db.prepare(`DELETE FROM resultats ${where}`).run(...params);

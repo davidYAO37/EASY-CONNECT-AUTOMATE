@@ -56,6 +56,7 @@ async function main(): Promise<void> {
     console.log(`  Hormones  : http://<ce-pc>:${portJson}/hormones/data.json`);
     console.log(`  VS        : http://<ce-pc>:${portJson}/vs/data.json`);
     console.log(`  Biochimie : http://<ce-pc>:${portJson}/biochimie/data.json`);
+    console.log(`  Labo      : http://<ce-pc>:${portJson}/labo/data.json`);
   });
 
   // Rétention automatique : purge les journaux plus vieux que `retention_jours`

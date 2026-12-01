@@ -10,7 +10,7 @@
 
 /** GET {LienAutomate.nLienNFS} → tableau de ces objets. */
 export interface NfsResultatJson {
-  /** DOIT correspondre à ParametreNfs.PARAMETRE côté Easy Medical (ex: "GB", "HGB"). */
+  /** Doit correspondre à un code ParametreNfs.PARAMETRE (ex. "WBC", "HGB"). */
   parametres: string;
   /** Plage texte "min-max" (split sur "-" côté EM). */
   plageRef: string;
@@ -84,4 +84,22 @@ export interface BiochimieResultatJson {
   idEchantillon: string;
 }
 
-export type FamilleAutomate = "nfs" | "vs" | "hormones" | "biochimie";
+/** GET {LienAutomate.LienLabo} → tableau de ces objets. Canal générique :
+ *  EM écrit directement dans ResultatLignePrestation (toutes familles d'actes). */
+export interface LaboResultatJson {
+  /** Identifiant unique du résultat côté CONNECT. */
+  id: string | number;
+  /** IDENTIFIANT DE JOINTURE — CodePrestation / prestation / idHospitalisation EM. */
+  echantillon: string;
+  /** Désignation du paramètre — matchée contre ActeParamLabo.Param_designation (accents/casse ignorés). */
+  param: string;
+  resultat: string | number;
+  unite?: string;
+  /** Plage texte "min-max". */
+  plage?: string;
+  dateAnalyse?: string;
+  /** Interprétation/flag automate (ex. P/N/E Chorus, L/H). */
+  statut?: string;
+}
+
+export type FamilleAutomate = "nfs" | "vs" | "hormones" | "biochimie" | "labo";
